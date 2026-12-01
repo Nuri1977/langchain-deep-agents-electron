@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import {
   IPC,
   type AgentInvokeResult,
+  type ModelChoice,
   type PingResult,
   type ThemeSetting,
   type ThemeState
@@ -13,6 +14,10 @@ const forge = {
   agent: {
     invoke: (message: string): Promise<AgentInvokeResult> =>
       ipcRenderer.invoke(IPC.agentInvoke, message)
+  },
+  model: {
+    get: (): Promise<ModelChoice> => ipcRenderer.invoke(IPC.getModel),
+    set: (choice: ModelChoice): Promise<ModelChoice> => ipcRenderer.invoke(IPC.setModel, choice)
   },
   theme: {
     get: (): Promise<ThemeState> => ipcRenderer.invoke(IPC.getTheme),

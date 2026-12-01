@@ -1,13 +1,17 @@
 import { app } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ThemeSetting } from '../shared/ipc'
+import type { ModelChoice, ThemeSetting } from '../shared/ipc'
 
 export interface Settings {
   theme: ThemeSetting
+  model: ModelChoice
 }
 
-const DEFAULTS: Settings = { theme: 'system' }
+const DEFAULTS: Settings = {
+  theme: 'system',
+  model: { provider: 'google', model: 'gemini-3.5-flash-lite' }
+}
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 
 export function loadSettings(): Settings {

@@ -4,7 +4,9 @@ export const IPC = {
   getTheme: 'theme:get',
   setTheme: 'theme:set',
   themeChanged: 'theme:changed',
-  agentInvoke: 'agent:invoke'
+  agentInvoke: 'agent:invoke',
+  getModel: 'model:get',
+  setModel: 'model:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -20,12 +22,32 @@ export interface PingResult {
   versions: { node: string; electron: string; chrome: string }
 }
 
+export type Provider = 'google' | 'nvidia'
+
+export interface ModelChoice {
+  provider: Provider
+  model: string
+}
+
+export const MODEL_OPTIONS: (ModelChoice & { label: string })[] = [
+  { provider: 'google', model: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
+  { provider: 'google', model: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+  {
+    provider: 'nvidia',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    label: 'Nemotron 3.5 Lightning'
+  },
+  { provider: 'nvidia', model: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra' }
+]
+
 export interface ToolCallInfo {
   name: string
   args: Record<string, unknown>
 }
 
 export interface AgentInvokeResult {
+  model: string
+  seconds: number
   reply: string
   toolCalls: ToolCallInfo[]
   files: string[]

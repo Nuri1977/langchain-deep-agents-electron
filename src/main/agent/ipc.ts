@@ -1,9 +1,17 @@
 import { ipcMain } from 'electron'
 import type { AIMessage, BaseMessage } from '@langchain/core/messages'
-import { IPC, type AgentInvokeResult } from '../../shared/ipc'
-import { createAgent } from './agent'
+import { IPC, type AgentInvokeResult, type ModelChoice } from '../../shared/ipc'
+import { loadSettings, saveSettings } from '../settings'
+import { createAgent, type ForgeAgent } from './agent'
 
-let agent: ReturnType<typeof createAgent> | null = null
+// One agent per model, created the first time that model is used.
+const agents = new Map<string, ForgeAgent>()
+
+function agentFor(choice: ModelChoice): ForgeAgent {
+  const key = `${choice.provider}:${choice.model}`
+  if (!agents.has(key)) agents.set(key, createAgent(choice))
+  return agents.get(key)!
+}
 
 function textOf(message: BaseMessage | undefined): string {
   if (!message) return ''
@@ -13,14 +21,20 @@ function textOf(message: BaseMessage | undefined): string {
 }
 
 export function registerAgentHandlers(): void {
+  ipcMain.handle(IPC.getModel, () => loadSettings().model)
+  ipcMain.handle(IPC.setModel, (_event, model: ModelChoice) => saveSettings({ model }).model)
+
   ipcMain.handle(IPC.agentInvoke, async (_event, message: string): Promise<AgentInvokeResult> => {
-    agent ??= createAgent()
-    const result = await agent.invoke({ messages: [{ role: 'user', content: message }] })
+    const choice = loadSettings().model
+    const started = Date.now()
+    const result = await agentFor(choice).invoke({ messages: [{ role: 'user', content: message }] })
 
     const toolCalls = result.messages.flatMap((m) =>
       ((m as AIMessage).tool_calls ?? []).map((call) => ({ name: call.name, args: call.args }))
     )
     return {
+      model: choice.model,
+      seconds: (Date.now() - started) / 1000,
       reply: textOf(result.messages.at(-1)),
       toolCalls,
       files: Object.keys(result.files ?? {})

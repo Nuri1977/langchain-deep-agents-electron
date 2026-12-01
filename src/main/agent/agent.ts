@@ -1,10 +1,14 @@
 import { createDeepAgent } from 'deepagents'
+import type { ModelChoice } from '../../shared/ipc'
+import { createModel } from './models'
 import { getWeather } from './tools/get-weather'
 
+export type ForgeAgent = ReturnType<typeof createDeepAgent>
+
 // Always pass a model: without one, deepagents falls back to an Anthropic model.
-export function createAgent(): ReturnType<typeof createDeepAgent> {
+export function createAgent(choice: ModelChoice): ForgeAgent {
   return createDeepAgent({
-    model: 'google:gemini-3.5-flash-lite',
+    model: createModel(choice),
     tools: [getWeather]
   })
 }

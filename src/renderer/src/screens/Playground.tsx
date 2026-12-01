@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AgentInvokeResult } from '../../../shared/ipc'
 
-const EXAMPLE = "What's the weather in Tokyo? Save a one-line note about it to notes.md"
+const EXAMPLE = "What's the weather in Tokyo? Answer in one sentence."
 
 export function Playground(): React.JSX.Element {
   const [message, setMessage] = useState(EXAMPLE)
@@ -56,6 +56,9 @@ export function Playground(): React.JSX.Element {
             ))}
           </div>
           <p className="leading-relaxed">{result.reply}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {result.model} · {result.seconds.toFixed(1)}s
+          </p>
           {result.files.length > 0 && (
             <p className="text-sm text-muted-foreground">
               Files in agent state:{' '}

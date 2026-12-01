@@ -15,7 +15,14 @@ export function applyTheme(theme: ResolvedTheme): void {
     '--primary': c.mauve.hex,
     '--primary-foreground': c.crust.hex,
     '--ring': c.mauve.hex,
-    '--success': c.green.hex
+    '--success': c.green.hex,
+    // Extra tokens the AI Elements components use.
+    '--secondary': c.surface0.hex,
+    '--secondary-foreground': c.text.hex,
+    '--accent': c.surface1.hex,
+    '--accent-foreground': c.text.hex,
+    '--input': c.surface1.hex,
+    '--destructive': c.red.hex
   }
   const root = document.documentElement
   for (const [name, value] of Object.entries(tokens)) root.style.setProperty(name, value)

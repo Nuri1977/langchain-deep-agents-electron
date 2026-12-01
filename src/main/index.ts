@@ -7,6 +7,7 @@ import { backgroundColor, registerThemeHandlers } from './theme'
 import { loadEnv } from './env'
 import { registerAgentHandlers } from './agent/ipc'
 import { registerStreamHandlers } from './agent/stream'
+import { registerProtocolHandlers } from './agent/protocol'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -53,6 +54,7 @@ function registerIpc(): void {
   registerThemeHandlers()
   registerAgentHandlers()
   registerStreamHandlers()
+  registerProtocolHandlers()
 }
 
 app.whenReady().then(() => {

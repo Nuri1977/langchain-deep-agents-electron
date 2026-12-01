@@ -2,6 +2,7 @@ import { createDeepAgent } from 'deepagents'
 import { toolStrategy } from 'langchain'
 import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
+import { checkpointer } from './memory'
 import { createModel } from './models'
 import { SYSTEM_PROMPT } from './prompts'
 import { ResearchBrief } from './schemas/research-brief'
@@ -18,6 +19,7 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     systemPrompt: SYSTEM_PROMPT,
     tools: [getWeather],
     stateSchema: ForgeState,
+    checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.
     ...(brief ? { responseFormat: toolStrategy(ResearchBrief) } : {})
   })

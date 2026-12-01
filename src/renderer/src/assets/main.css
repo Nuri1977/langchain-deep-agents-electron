@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Streamdown renders markdown with Tailwind classes; let Tailwind see them. */
+@source '../../../../node_modules/streamdown/dist/*.js';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* shadcn-style tokens. Values come from Catppuccin at runtime (lib/theme.ts). */
 @theme inline {
   --color-background: var(--background);
@@ -13,12 +18,23 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
   --color-success: var(--success);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-input: var(--input);
+  --color-destructive: var(--destructive);
 }
 
 html,
 body,
 #root {
   height: 100%;
+}
+
+/* Native scrollbars follow the theme. */
+:root.dark {
+  color-scheme: dark;
 }
 
 body {

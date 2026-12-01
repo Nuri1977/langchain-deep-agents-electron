@@ -6,6 +6,7 @@ import {
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type ModelChoice,
+  type ProtocolEnvelope,
   type PingResult,
   type ThemeSetting,
   type ThemeState
@@ -23,6 +24,18 @@ const forge = {
       const handler = (_event: IpcRendererEvent, e: AgentEvent): void => listener(e)
       ipcRenderer.on(IPC.agentEvent, handler)
       return () => ipcRenderer.removeListener(IPC.agentEvent, handler)
+    }
+  },
+  // Lesson 06: the agent streaming protocol over IPC.
+  protocol: {
+    send: (threadId: string, runId: string, command: unknown): Promise<unknown> =>
+      ipcRenderer.invoke(IPC.protocolCommand, threadId, runId, command),
+    state: (threadId: string): Promise<unknown> => ipcRenderer.invoke(IPC.protocolState, threadId),
+    cancel: (threadId: string): void => ipcRenderer.send(IPC.protocolCancel, threadId),
+    onEvent: (listener: (envelope: ProtocolEnvelope) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, e: ProtocolEnvelope): void => listener(e)
+      ipcRenderer.on(IPC.protocolEvent, handler)
+      return () => ipcRenderer.removeListener(IPC.protocolEvent, handler)
     }
   },
   model: {

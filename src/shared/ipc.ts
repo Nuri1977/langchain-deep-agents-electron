@@ -9,7 +9,11 @@ export const IPC = {
   setModel: 'model:set',
   agentStream: 'agent:stream',
   agentCancel: 'agent:cancel',
-  agentEvent: 'agent:event'
+  agentEvent: 'agent:event',
+  protocolCommand: 'protocol:command',
+  protocolEvent: 'protocol:event',
+  protocolState: 'protocol:state',
+  protocolCancel: 'protocol:cancel'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -82,3 +86,17 @@ export type AgentEvent =
   | { runId: string; type: 'done'; model: string; seconds: number }
   | { runId: string; type: 'cancelled' }
   | { runId: string; type: 'error'; message: string }
+
+// Lesson 06: the agent streaming protocol, carried over IPC instead of HTTP.
+// A protocol event as it crosses the bridge, tagged with its thread and run.
+export interface ProtocolEnvelope {
+  threadId: string
+  runId: string
+  event: {
+    type: 'event'
+    method: string
+    seq?: number
+    event_id?: string
+    params: { namespace: string[]; timestamp: number; node?: string; data: unknown }
+  }
+}

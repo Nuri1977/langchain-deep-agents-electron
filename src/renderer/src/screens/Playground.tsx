@@ -1,83 +1,97 @@
 import { useState } from 'react'
 import type { AgentInvokeResult } from '../../../shared/ipc'
 import { BriefCard } from '../components/BriefCard'
+import { useAgentStream } from '../lib/use-agent-stream'
 
-const EXAMPLE = "What's the weather in Tokyo? Answer in one sentence."
+const EXAMPLE = "What's the weather in Tokyo and in Oslo? Then compare them in three sentences."
 
 export function Playground(): React.JSX.Element {
   const [message, setMessage] = useState(EXAMPLE)
   const [brief, setBrief] = useState(false)
-  const [result, setResult] = useState<AgentInvokeResult | null>(null)
-  const [running, setRunning] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [briefResult, setBriefResult] = useState<AgentInvokeResult | null>(null)
+  const [briefRunning, setBriefRunning] = useState(false)
+  const stream = useAgentStream()
+  const running = briefRunning || stream.status === 'running'
 
   async function run(): Promise<void> {
-    setRunning(true)
-    setError(null)
-    setResult(null)
+    if (!brief) return stream.start(message) // stream tokens as they arrive
+    setBriefRunning(true)
+    setBriefResult(null)
     try {
-      setResult(await window.forge.agent.invoke(message, { brief }))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setBriefResult(await window.forge.agent.invoke(message, { brief: true }))
     } finally {
-      setRunning(false)
+      setBriefRunning(false)
     }
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-8">
-      <div>
-        <p className="text-sm text-muted-foreground">Playground</p>
-        <h2 className="text-2xl font-semibold">Ask the deep agent</h2>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 gap-6 overflow-hidden p-8">
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto">
+        <div>
+          <p className="text-sm text-muted-foreground">Playground</p>
+          <h2 className="text-2xl font-semibold">Ask the deep agent</h2>
+        </div>
 
-      <div className="flex gap-3">
-        <input
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          className="flex-1 rounded-lg border border-border bg-card px-4 py-2.5 outline-none focus:border-ring"
-        />
-        <button
-          onClick={run}
-          disabled={running}
-          className="rounded-lg bg-primary px-5 py-2.5 font-medium text-primary-foreground disabled:opacity-60"
-        >
-          {running ? 'Thinking…' : 'Run'}
-        </button>
-      </div>
-
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        <input type="checkbox" checked={brief} onChange={(e) => setBrief(e.target.checked)} />
-        Return a structured research brief
-      </label>
-
-      {error && <p className="rounded-lg border border-border bg-muted p-4 text-sm">{error}</p>}
-
-      {result && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
-          <div className="flex flex-wrap gap-2">
-            {result.toolCalls.map((call, i) => (
-              <span key={i} className="rounded-full bg-muted px-3 py-1 font-mono text-xs">
-                {call.name}
-              </span>
-            ))}
-          </div>
-          {result.brief ? (
-            <BriefCard brief={result.brief} />
+        <div className="flex gap-3">
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="flex-1 rounded-lg border border-border bg-card px-4 py-2.5 outline-none focus:border-ring"
+          />
+          {stream.status === 'running' ? (
+            <button onClick={stream.stop} className="rounded-lg bg-muted px-5 py-2.5 font-medium">
+              Stop
+            </button>
           ) : (
-            <p className="leading-relaxed">{result.reply}</p>
+            <button
+              onClick={run}
+              disabled={running}
+              className="rounded-lg bg-primary px-5 py-2.5 font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {briefRunning ? 'Thinking…' : 'Run'}
+            </button>
           )}
-          <p className="font-mono text-xs text-muted-foreground">
-            {result.model} · {result.seconds.toFixed(1)}s
-          </p>
-          {result.files.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Files in agent state:{' '}
-              <span className="font-mono text-success">{result.files.join(', ')}</span>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={brief} onChange={(e) => setBrief(e.target.checked)} />
+          Return a structured research brief
+        </label>
+
+        {brief && briefResult?.brief && (
+          <section className="rounded-2xl border border-border bg-card p-6">
+            <BriefCard brief={briefResult.brief} />
+          </section>
+        )}
+
+        {!brief && stream.status !== 'idle' && (
+          <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
+            <div className="flex flex-wrap gap-2">
+              {stream.tools.map((tool) => (
+                <span key={tool.id} className="rounded-full bg-muted px-3 py-1 font-mono text-xs">
+                  {tool.done ? '✓' : '…'} {tool.name}
+                </span>
+              ))}
+            </div>
+            <p className="whitespace-pre-wrap leading-relaxed">
+              {stream.text}
+              {stream.status === 'running' && <span className="animate-pulse text-primary">▍</span>}
             </p>
-          )}
-        </section>
-      )}
+            <p className="font-mono text-xs text-muted-foreground">
+              {stream.status === 'cancelled' ? 'Stopped' : stream.summary}
+            </p>
+          </section>
+        )}
+      </div>
+
+      <aside className="hidden w-80 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4 lg:flex">
+        <p className="text-sm font-medium text-muted-foreground">Event log</p>
+        {stream.log.map((line, i) => (
+          <p key={i} className="truncate font-mono text-xs text-muted-foreground">
+            {line}
+          </p>
+        ))}
+      </aside>
     </main>
   )
 }

@@ -6,7 +6,10 @@ export const IPC = {
   themeChanged: 'theme:changed',
   agentInvoke: 'agent:invoke',
   getModel: 'model:get',
-  setModel: 'model:set'
+  setModel: 'model:set',
+  agentStream: 'agent:stream',
+  agentCancel: 'agent:cancel',
+  agentEvent: 'agent:event'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -65,3 +68,17 @@ export interface AgentInvokeResult {
   files: string[]
   brief?: ResearchBriefResult
 }
+
+export interface AgentStreamRequest {
+  runId: string
+  message: string
+}
+
+// Everything the main process streams to the window, tagged with the run it belongs to.
+export type AgentEvent =
+  | { runId: string; type: 'token'; text: string }
+  | { runId: string; type: 'tool-start'; id: string; name: string; args: Record<string, unknown> }
+  | { runId: string; type: 'tool-end'; id: string; name: string; output: string }
+  | { runId: string; type: 'done'; model: string; seconds: number }
+  | { runId: string; type: 'cancelled' }
+  | { runId: string; type: 'error'; message: string }

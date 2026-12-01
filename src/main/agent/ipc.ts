@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import type { AIMessage, BaseMessage } from '@langchain/core/messages'
+import type { AIMessage } from '@langchain/core/messages'
 import {
   IPC,
   type AgentInvokeOptions,
@@ -8,21 +8,15 @@ import {
 } from '../../shared/ipc'
 import { loadSettings, saveSettings } from '../settings'
 import { createAgent, type ForgeAgent } from './agent'
+import { textOf } from './messages'
 
 // One agent per model and mode, created the first time it is used.
 const agents = new Map<string, ForgeAgent>()
 
-function agentFor(choice: ModelChoice, brief: boolean): ForgeAgent {
+export function agentFor(choice: ModelChoice, brief: boolean): ForgeAgent {
   const key = `${choice.provider}:${choice.model}:${brief ? 'brief' : 'chat'}`
   if (!agents.has(key)) agents.set(key, createAgent(choice, brief))
   return agents.get(key)!
-}
-
-function textOf(message: BaseMessage | undefined): string {
-  if (!message) return ''
-  return typeof message.content === 'string'
-    ? message.content
-    : message.content.map((part) => ('text' in part ? part.text : '')).join('')
 }
 
 export function registerAgentHandlers(): void {

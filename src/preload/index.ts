@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import {
   IPC,
+  type AgentInvokeOptions,
   type AgentInvokeResult,
   type ModelChoice,
   type PingResult,
@@ -12,8 +13,8 @@ import {
 const forge = {
   ping: (): Promise<PingResult> => ipcRenderer.invoke(IPC.ping),
   agent: {
-    invoke: (message: string): Promise<AgentInvokeResult> =>
-      ipcRenderer.invoke(IPC.agentInvoke, message)
+    invoke: (message: string, options: AgentInvokeOptions): Promise<AgentInvokeResult> =>
+      ipcRenderer.invoke(IPC.agentInvoke, message, options)
   },
   model: {
     get: (): Promise<ModelChoice> => ipcRenderer.invoke(IPC.getModel),

@@ -45,10 +45,23 @@ export interface ToolCallInfo {
   args: Record<string, unknown>
 }
 
+export interface ResearchBriefResult {
+  topic: string
+  summary: string
+  keyPoints: string[]
+  openQuestions: string[]
+  confidence: 'low' | 'medium' | 'high'
+}
+
+export interface AgentInvokeOptions {
+  brief: boolean
+}
+
 export interface AgentInvokeResult {
   model: string
   seconds: number
   reply: string
   toolCalls: ToolCallInfo[]
   files: string[]
+  brief?: ResearchBriefResult
 }

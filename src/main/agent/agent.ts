@@ -1,14 +1,26 @@
 import { createDeepAgent } from 'deepagents'
+import { toolStrategy } from 'langchain'
+import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
 import { createModel } from './models'
+import { SYSTEM_PROMPT } from './prompts'
+import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
 
-export type ForgeAgent = ReturnType<typeof createDeepAgent>
+// Extra state that travels with every run, next to messages and files.
+const ForgeState = z.object({
+  topic: z.string().default('')
+})
 
-// Always pass a model: without one, deepagents falls back to an Anthropic model.
-export function createAgent(choice: ModelChoice): ForgeAgent {
+export function createAgent(choice: ModelChoice, brief: boolean) {
   return createDeepAgent({
     model: createModel(choice),
-    tools: [getWeather]
+    systemPrompt: SYSTEM_PROMPT,
+    tools: [getWeather],
+    stateSchema: ForgeState,
+    // When we want a brief, the agent must finish by returning a ResearchBrief.
+    ...(brief ? { responseFormat: toolStrategy(ResearchBrief) } : {})
   })
 }
+
+export type ForgeAgent = ReturnType<typeof createAgent>

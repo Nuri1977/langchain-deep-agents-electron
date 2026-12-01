@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { AgentInvokeResult } from '../../../shared/ipc'
+import { BriefCard } from '../components/BriefCard'
 
 const EXAMPLE = "What's the weather in Tokyo? Answer in one sentence."
 
 export function Playground(): React.JSX.Element {
   const [message, setMessage] = useState(EXAMPLE)
+  const [brief, setBrief] = useState(false)
   const [result, setResult] = useState<AgentInvokeResult | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -14,7 +16,7 @@ export function Playground(): React.JSX.Element {
     setError(null)
     setResult(null)
     try {
-      setResult(await window.forge.agent.invoke(message))
+      setResult(await window.forge.agent.invoke(message, { brief }))
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -44,6 +46,11 @@ export function Playground(): React.JSX.Element {
         </button>
       </div>
 
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <input type="checkbox" checked={brief} onChange={(e) => setBrief(e.target.checked)} />
+        Return a structured research brief
+      </label>
+
       {error && <p className="rounded-lg border border-border bg-muted p-4 text-sm">{error}</p>}
 
       {result && (
@@ -55,7 +62,11 @@ export function Playground(): React.JSX.Element {
               </span>
             ))}
           </div>
-          <p className="leading-relaxed">{result.reply}</p>
+          {result.brief ? (
+            <BriefCard brief={result.brief} />
+          ) : (
+            <p className="leading-relaxed">{result.reply}</p>
+          )}
           <p className="font-mono text-xs text-muted-foreground">
             {result.model} · {result.seconds.toFixed(1)}s
           </p>

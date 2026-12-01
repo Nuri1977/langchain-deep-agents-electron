@@ -1,9 +1,19 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IPC, type PingResult, type ThemeSetting, type ThemeState } from '../shared/ipc'
+import {
+  IPC,
+  type AgentInvokeResult,
+  type PingResult,
+  type ThemeSetting,
+  type ThemeState
+} from '../shared/ipc'
 
 // The only door between the window and the main process.
 const forge = {
   ping: (): Promise<PingResult> => ipcRenderer.invoke(IPC.ping),
+  agent: {
+    invoke: (message: string): Promise<AgentInvokeResult> =>
+      ipcRenderer.invoke(IPC.agentInvoke, message)
+  },
   theme: {
     get: (): Promise<ThemeState> => ipcRenderer.invoke(IPC.getTheme),
     set: (setting: ThemeSetting): Promise<ThemeState> => ipcRenderer.invoke(IPC.setTheme, setting),

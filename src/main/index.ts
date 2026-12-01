@@ -4,6 +4,8 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { IPC, type PingResult } from '../shared/ipc'
 import { backgroundColor, registerThemeHandlers } from './theme'
+import { loadEnv } from './env'
+import { registerAgentHandlers } from './agent/ipc'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -48,9 +50,11 @@ function registerIpc(): void {
     }
   }))
   registerThemeHandlers()
+  registerAgentHandlers()
 }
 
 app.whenReady().then(() => {
+  loadEnv()
   electronApp.setAppUserModelId('dev.forge.agent')
   app.on('browser-window-created', (_, win) => optimizer.watchWindowShortcuts(win))
 

@@ -1,0 +1,20 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { IPC, type PingResult, type ThemeSetting, type ThemeState } from '../shared/ipc'
+
+// The only door between the window and the main process.
+const forge = {
+  ping: (): Promise<PingResult> => ipcRenderer.invoke(IPC.ping),
+  theme: {
+    get: (): Promise<ThemeState> => ipcRenderer.invoke(IPC.getTheme),
+    set: (setting: ThemeSetting): Promise<ThemeState> => ipcRenderer.invoke(IPC.setTheme, setting),
+    onChange: (listener: (state: ThemeState) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, state: ThemeState): void => listener(state)
+      ipcRenderer.on(IPC.themeChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.themeChanged, handler)
+    }
+  }
+}
+
+export type ForgeApi = typeof forge
+
+contextBridge.exposeInMainWorld('forge', forge)

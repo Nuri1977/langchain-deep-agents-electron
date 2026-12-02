@@ -6,7 +6,9 @@ import {
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type ModelChoice,
+  type ActiveRun,
   type ProtocolEnvelope,
+  type ThreadInfo,
   type PingResult,
   type ThemeSetting,
   type ThemeState
@@ -26,12 +28,26 @@ const forge = {
       return () => ipcRenderer.removeListener(IPC.agentEvent, handler)
     }
   },
+  // Lesson 07: saved threads for the sidebar.
+  threads: {
+    list: (): Promise<ThreadInfo[]> => ipcRenderer.invoke(IPC.threadsList),
+    rename: (id: string, title: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.threadsRename, id, title),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.threadsDelete, id),
+    onChange: (listener: () => void): (() => void) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.threadsChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.threadsChanged, handler)
+    }
+  },
   // Lesson 06: the agent streaming protocol over IPC.
   protocol: {
     send: (threadId: string, runId: string, command: unknown): Promise<unknown> =>
       ipcRenderer.invoke(IPC.protocolCommand, threadId, runId, command),
     state: (threadId: string): Promise<unknown> => ipcRenderer.invoke(IPC.protocolState, threadId),
     cancel: (threadId: string): void => ipcRenderer.send(IPC.protocolCancel, threadId),
+    attach: (threadId: string): Promise<ActiveRun | null> =>
+      ipcRenderer.invoke(IPC.protocolAttach, threadId),
     onEvent: (listener: (envelope: ProtocolEnvelope) => void): (() => void) => {
       const handler = (_event: IpcRendererEvent, e: ProtocolEnvelope): void => listener(e)
       ipcRenderer.on(IPC.protocolEvent, handler)

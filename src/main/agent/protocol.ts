@@ -1,11 +1,14 @@
 import { ipcMain, type WebContents } from 'electron'
 import type { StateSnapshot } from '@langchain/langgraph'
-import { IPC, type ProtocolEnvelope } from '../../shared/ipc'
+import { IPC, type ActiveRun, type ProtocolEnvelope } from '../../shared/ipc'
 import { loadSettings } from '../settings'
+import { touchThread } from '../threads'
 import { agentFor } from './ipc'
 
 // One running run per thread, so Stop knows what to abort.
 const running = new Map<string, AbortController>()
+// Every event of each running run, so a reloaded window can rejoin it.
+const active = new Map<string, ActiveRun>()
 
 // Messages are classes in the main process. On the wire the window wants
 // plain objects: { type: 'human' | 'ai' | 'tool', content, id, ... }.
@@ -28,6 +31,12 @@ function toWire<T>(value: T): T {
   )
 }
 
+// The text of the first message in a run's input, for the thread title.
+function firstText(input: unknown): string {
+  const first = (input as { messages?: { content?: unknown }[] })?.messages?.[0]?.content
+  return typeof first === 'string' ? first : ''
+}
+
 function startRun(sender: WebContents, threadId: string, runId: string, input: unknown): void {
   const controller = new AbortController()
   running.get(threadId)?.abort()
@@ -35,6 +44,9 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
 
   const agent = agentFor(loadSettings().model, false)
   const config = { configurable: { thread_id: threadId }, signal: controller.signal }
+  const live: ActiveRun = { runId, events: [] }
+  active.set(threadId, live)
+  touchThread(threadId, firstText(input))
 
   void (async () => {
     let failed = false
@@ -44,6 +56,7 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
       for await (const event of run) {
         if (sender.isDestroyed()) break
         const envelope: ProtocolEnvelope = { threadId, runId, event: toWire(event) as never }
+        live.events.push(envelope.event)
         sender.send(IPC.protocolEvent, envelope)
       }
     } catch (err) {
@@ -51,6 +64,7 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
       if (failed) console.error('[protocol] run failed', err)
     } finally {
       if (running.get(threadId) === controller) running.delete(threadId)
+      if (active.get(threadId) === live) active.delete(threadId)
       // A stopped or failed run never reports its own end, so we close it for the window.
       if ((failed || controller.signal.aborted) && !sender.isDestroyed()) {
         sender.send(IPC.protocolEvent, {
@@ -91,12 +105,17 @@ export function registerProtocolHandlers(): void {
     const agent = agentFor(loadSettings().model, false)
     const state: StateSnapshot = await agent.getState({ configurable: { thread_id: threadId } })
     if (!state.config.configurable?.checkpoint_id) return null
+    // While a run is going, report it as active, so the window rejoins it.
+    const next = active.has(threadId) && state.next.length === 0 ? ['model_request'] : state.next
     return toWire({
       values: state.values,
-      next: state.next,
+      next,
       checkpoint: { checkpoint_id: state.config.configurable.checkpoint_id }
     })
   })
 
   ipcMain.on(IPC.protocolCancel, (_event, threadId: string) => running.get(threadId)?.abort())
+
+  // Rejoin: the running run's events so far, or null when the thread is idle.
+  ipcMain.handle(IPC.protocolAttach, (_event, threadId: string) => active.get(threadId) ?? null)
 }

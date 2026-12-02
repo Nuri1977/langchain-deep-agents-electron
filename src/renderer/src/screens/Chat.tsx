@@ -10,10 +10,18 @@ import {
 import { Message, MessageContent, MessageResponse } from '../components/ai-elements/message'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 
-export function Chat(): React.JSX.Element {
+interface ChatProps {
+  threadId: string | null // null: a new chat, the thread is created on the first message
+  onThreadId: (threadId: string) => void
+}
+
+export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   // Create the transport once. Recreating it would close the stream.
-  const transport = useMemo(() => new IpcAgentAdapter(), [])
-  const stream = useStream({ transport })
+  // Chat remounts when you pick another thread, so the thread here never changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const transport = useMemo(() => new IpcAgentAdapter(threadId), [])
+  // With a thread ID, useStream loads that thread, and rejoins a running run.
+  const stream = useStream({ transport, threadId, onThreadId })
   const [text, setText] = useState('')
   const [stopped, setStopped] = useState('') // partial answer kept on screen after Stop
 

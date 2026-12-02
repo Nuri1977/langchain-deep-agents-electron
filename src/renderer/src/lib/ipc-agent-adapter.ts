@@ -54,6 +54,12 @@ export class IpcAgentAdapter implements AgentServerAdapter {
   private streams = new Set<{ filter: Filter; queue: Queue<Event> }>()
   private unsubscribe = window.forge.protocol.onEvent((envelope) => this.receive(envelope))
 
+  // useStream asks for a saved thread's state before it binds the thread,
+  // so the adapter starts with the thread it's opened for.
+  constructor(threadId: string | null = null) {
+    this.threadId = threadId ?? ''
+  }
+
   setThreadId(threadId: string): void {
     this.threadId = threadId
   }
@@ -96,9 +102,21 @@ export class IpcAgentAdapter implements AgentServerAdapter {
     }
   }
 
+  // Load a thread. If a run is still going in the main process
+  // (say, after a window reload), rejoin it: replay what it sent so far.
   async getState<StateType>(): Promise<{ values: StateType } | null> {
-    if (!this.threadId) return null
-    return (await window.forge.protocol.state(this.threadId)) as { values: StateType } | null
+    const threadId = this.threadId
+    if (!threadId) return null
+    const [state, live] = await Promise.all([
+      window.forge.protocol.state(threadId),
+      window.forge.protocol.attach(threadId)
+    ])
+    if (live && live.runId !== this.runId) {
+      this.runId = live.runId
+      this.buffer = []
+      for (const event of live.events) this.receive({ threadId, runId: live.runId, event })
+    }
+    return state as { values: StateType } | null
   }
 
   // Stop: abort the run in the main process.

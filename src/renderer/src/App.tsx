@@ -1,15 +1,45 @@
 import { useState } from 'react'
 import { ModelPicker } from './components/ModelPicker'
 import { ThemeToggle } from './components/ThemeToggle'
+import { ThreadSidebar } from './components/ThreadSidebar'
 import { useTheme } from './lib/use-theme'
 import { Chat } from './screens/Chat'
 import { Playground } from './screens/Playground'
 
 const SCREENS = ['Chat', 'Playground'] as const
+const LAST_THREAD = 'forge:last-thread'
+
+// The last open thread survives a reload and a restart.
+function lastThread(): string | null {
+  try {
+    return localStorage.getItem(LAST_THREAD)
+  } catch {
+    return null
+  }
+}
 
 export default function App(): React.JSX.Element {
   const { state, setTheme } = useTheme()
   const [screen, setScreen] = useState<(typeof SCREENS)[number]>('Chat')
+  const [threadId, setThreadId] = useState<string | null>(lastThread)
+  // A new key mounts a fresh Chat. We only change it when the user picks a
+  // thread, not when a new chat gets its ID mid-run.
+  const [chatKey, setChatKey] = useState(0)
+
+  function remember(id: string | null): void {
+    setThreadId(id)
+    try {
+      if (id) localStorage.setItem(LAST_THREAD, id)
+      else localStorage.removeItem(LAST_THREAD)
+    } catch {
+      // storage unavailable: the app still works, it just won't remember
+    }
+  }
+
+  function select(id: string | null): void {
+    remember(id)
+    setChatKey((k) => k + 1)
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -34,7 +64,14 @@ export default function App(): React.JSX.Element {
           <ThemeToggle value={state?.setting} onChange={setTheme} />
         </div>
       </header>
-      {screen === 'Chat' ? <Chat /> : <Playground />}
+      {screen === 'Chat' ? (
+        <div className="flex min-h-0 flex-1">
+          <ThreadSidebar selected={threadId} onSelect={select} />
+          <Chat key={chatKey} threadId={threadId} onThreadId={remember} />
+        </div>
+      ) : (
+        <Playground />
+      )}
     </div>
   )
 }

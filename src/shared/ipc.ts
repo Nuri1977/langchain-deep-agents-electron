@@ -13,7 +13,12 @@ export const IPC = {
   protocolCommand: 'protocol:command',
   protocolEvent: 'protocol:event',
   protocolState: 'protocol:state',
-  protocolCancel: 'protocol:cancel'
+  protocolCancel: 'protocol:cancel',
+  protocolAttach: 'protocol:attach',
+  threadsList: 'threads:list',
+  threadsRename: 'threads:rename',
+  threadsDelete: 'threads:delete',
+  threadsChanged: 'threads:changed'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -99,4 +104,17 @@ export interface ProtocolEnvelope {
     event_id?: string
     params: { namespace: string[]; timestamp: number; node?: string; data: unknown }
   }
+}
+
+// Lesson 07: a running run, so a reloaded window can rejoin it.
+export interface ActiveRun {
+  runId: string
+  events: ProtocolEnvelope['event'][]
+}
+
+// One row in the thread sidebar.
+export interface ThreadInfo {
+  id: string
+  title: string
+  updatedAt: number
 }

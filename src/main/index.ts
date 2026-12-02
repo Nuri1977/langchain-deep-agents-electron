@@ -8,6 +8,7 @@ import { loadEnv } from './env'
 import { registerAgentHandlers } from './agent/ipc'
 import { registerStreamHandlers } from './agent/stream'
 import { registerProtocolHandlers } from './agent/protocol'
+import { registerThreadHandlers } from './threads'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -55,6 +56,7 @@ function registerIpc(): void {
   registerAgentHandlers()
   registerStreamHandlers()
   registerProtocolHandlers()
+  registerThreadHandlers()
 }
 
 app.whenReady().then(() => {

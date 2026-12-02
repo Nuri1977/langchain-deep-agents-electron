@@ -2,6 +2,7 @@ import { createDeepAgent } from 'deepagents'
 import { toolStrategy } from 'langchain'
 import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
+import { mcpTools } from './mcp'
 import { checkpointer } from './memory'
 import { createModel } from './models'
 import { SYSTEM_PROMPT } from './prompts'
@@ -17,7 +18,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
   return createDeepAgent({
     model: createModel(choice),
     systemPrompt: SYSTEM_PROMPT,
-    tools: [getWeather],
+    // Our own tool, plus every tool from the connected MCP servers.
+    tools: [getWeather, ...mcpTools()],
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

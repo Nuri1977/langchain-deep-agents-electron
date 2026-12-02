@@ -8,6 +8,7 @@ import {
   ConversationScrollButton
 } from '../components/ai-elements/conversation'
 import { Message, MessageContent, MessageResponse } from '../components/ai-elements/message'
+import { ToolCard } from '../components/ToolCard'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 
 interface ChatProps {
@@ -63,14 +64,12 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
               return (
                 <Message key={msg.id ?? i} from="assistant">
                   <MessageContent>
-                    {msg.tool_calls?.map((call) => (
-                      <span
-                        key={call.id}
-                        className="w-fit rounded-full bg-muted px-3 py-1 font-mono text-xs"
-                      >
-                        {call.name}
-                      </span>
-                    ))}
+                    {/* The live cards for the tool calls in this message. */}
+                    {stream.toolCalls
+                      .filter((call) => msg.tool_calls?.some((c) => c.id === call.callId))
+                      .map((call) => (
+                        <ToolCard key={call.callId} call={call} />
+                      ))}
                     {msg.text && <MessageResponse>{msg.text}</MessageResponse>}
                   </MessageContent>
                 </Message>

@@ -18,7 +18,9 @@ export const IPC = {
   threadsList: 'threads:list',
   threadsRename: 'threads:rename',
   threadsDelete: 'threads:delete',
-  threadsChanged: 'threads:changed'
+  threadsChanged: 'threads:changed',
+  mcpStatus: 'mcp:status',
+  mcpSetEnabled: 'mcp:set-enabled'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -117,4 +119,13 @@ export interface ThreadInfo {
   id: string
   title: string
   updatedAt: number
+}
+
+// Lesson 08: one MCP server, as the MCP screen shows it.
+export interface McpServerStatus {
+  name: string
+  label: string
+  enabled: boolean
+  state: 'connected' | 'error' | 'off'
+  tools: string[]
 }

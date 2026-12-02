@@ -5,7 +5,8 @@ import icon from '../../resources/icon.png?asset'
 import { IPC, type PingResult } from '../shared/ipc'
 import { backgroundColor, registerThemeHandlers } from './theme'
 import { loadEnv } from './env'
-import { registerAgentHandlers } from './agent/ipc'
+import { clearAgents, registerAgentHandlers } from './agent/ipc'
+import { closeMcp, connectMcp } from './agent/mcp'
 import { registerStreamHandlers } from './agent/stream'
 import { registerProtocolHandlers } from './agent/protocol'
 import { registerThreadHandlers } from './threads'
@@ -66,10 +67,21 @@ app.whenReady().then(() => {
 
   registerIpc()
   createWindow()
+  // Connect MCP servers in the background; agents pick the tools up when ready.
+  void connectMcp().then(clearAgents)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+// Close MCP connections before quitting, so stdio child processes don't outlive the app.
+let closing = false
+app.on('before-quit', (event) => {
+  if (closing) return
+  closing = true
+  event.preventDefault()
+  void closeMcp().finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => {

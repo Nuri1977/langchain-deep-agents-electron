@@ -5,6 +5,7 @@ import {
   type AgentStreamRequest,
   type AgentInvokeOptions,
   type AgentInvokeResult,
+  type McpServerStatus,
   type ModelChoice,
   type ActiveRun,
   type ProtocolEnvelope,
@@ -53,6 +54,12 @@ const forge = {
       ipcRenderer.on(IPC.protocolEvent, handler)
       return () => ipcRenderer.removeListener(IPC.protocolEvent, handler)
     }
+  },
+  // Lesson 08: MCP servers.
+  mcp: {
+    status: (): Promise<McpServerStatus[]> => ipcRenderer.invoke(IPC.mcpStatus),
+    setEnabled: (name: string, enabled: boolean): Promise<McpServerStatus[]> =>
+      ipcRenderer.invoke(IPC.mcpSetEnabled, name, enabled)
   },
   model: {
     get: (): Promise<ModelChoice> => ipcRenderer.invoke(IPC.getModel),

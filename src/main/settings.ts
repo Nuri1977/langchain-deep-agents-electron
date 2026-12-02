@@ -6,11 +6,13 @@ import type { ModelChoice, ThemeSetting } from '../shared/ipc'
 export interface Settings {
   theme: ThemeSetting
   model: ModelChoice
+  mcpEnabled: string[] // names of the MCP servers to connect
 }
 
 const DEFAULTS: Settings = {
   theme: 'system',
-  model: { provider: 'google', model: 'gemini-3.5-flash-lite' }
+  model: { provider: 'google', model: 'gemini-3.5-flash-lite' },
+  mcpEnabled: ['docs', 'local']
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

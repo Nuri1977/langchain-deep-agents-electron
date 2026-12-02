@@ -8,10 +8,16 @@ import {
 } from '../../shared/ipc'
 import { loadSettings, saveSettings } from '../settings'
 import { createAgent, type ForgeAgent } from './agent'
+import { connectMcp, mcpStatus } from './mcp'
 import { textOf } from './messages'
 
 // One agent per model and mode, created the first time it is used.
 const agents = new Map<string, ForgeAgent>()
+
+// MCP tools changed: build every agent again on next use.
+export function clearAgents(): void {
+  agents.clear()
+}
 
 export function agentFor(choice: ModelChoice, brief: boolean): ForgeAgent {
   const key = `${choice.provider}:${choice.model}:${brief ? 'brief' : 'chat'}`
@@ -22,6 +28,16 @@ export function agentFor(choice: ModelChoice, brief: boolean): ForgeAgent {
 export function registerAgentHandlers(): void {
   ipcMain.handle(IPC.getModel, () => loadSettings().model)
   ipcMain.handle(IPC.setModel, (_event, model: ModelChoice) => saveSettings({ model }).model)
+
+  // Lesson 08: the MCP screen.
+  ipcMain.handle(IPC.mcpStatus, () => mcpStatus())
+  ipcMain.handle(IPC.mcpSetEnabled, async (_event, name: string, enabled: boolean) => {
+    const current = loadSettings().mcpEnabled.filter((n) => n !== name)
+    saveSettings({ mcpEnabled: enabled ? [...current, name] : current })
+    await connectMcp()
+    clearAgents()
+    return mcpStatus()
+  })
 
   ipcMain.handle(
     IPC.agentInvoke,

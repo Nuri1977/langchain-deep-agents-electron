@@ -5,6 +5,7 @@ import {
   type AgentStreamRequest,
   type AgentInvokeOptions,
   type AgentInvokeResult,
+  type FileListing,
   type McpServerStatus,
   type ModelChoice,
   type ActiveRun,
@@ -53,6 +54,20 @@ const forge = {
       const handler = (_event: IpcRendererEvent, e: ProtocolEnvelope): void => listener(e)
       ipcRenderer.on(IPC.protocolEvent, handler)
       return () => ipcRenderer.removeListener(IPC.protocolEvent, handler)
+    }
+  },
+  // Lesson 09: the workspace folder and the agent's files.
+  files: {
+    list: (threadId: string | null): Promise<FileListing> =>
+      ipcRenderer.invoke(IPC.filesList, threadId),
+    read: (threadId: string | null, path: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.filesRead, threadId, path),
+    pickWorkspace: (): Promise<string | null> => ipcRenderer.invoke(IPC.workspacePick),
+    openWorkspace: (): Promise<void> => ipcRenderer.invoke(IPC.workspaceOpen),
+    onChanged: (listener: () => void): (() => void) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.filesChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.filesChanged, handler)
     }
   },
   // Lesson 08: MCP servers.

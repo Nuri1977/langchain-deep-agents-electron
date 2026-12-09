@@ -10,6 +10,7 @@ import { closeMcp, connectMcp } from './agent/mcp'
 import { registerStreamHandlers } from './agent/stream'
 import { registerProtocolHandlers } from './agent/protocol'
 import { registerThreadHandlers } from './threads'
+import { registerWorkspaceHandlers } from './workspace'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -58,6 +59,7 @@ function registerIpc(): void {
   registerStreamHandlers()
   registerProtocolHandlers()
   registerThreadHandlers()
+  registerWorkspaceHandlers()
 }
 
 app.whenReady().then(() => {

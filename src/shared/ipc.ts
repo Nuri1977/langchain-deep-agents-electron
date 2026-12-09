@@ -20,7 +20,12 @@ export const IPC = {
   threadsDelete: 'threads:delete',
   threadsChanged: 'threads:changed',
   mcpStatus: 'mcp:status',
-  mcpSetEnabled: 'mcp:set-enabled'
+  mcpSetEnabled: 'mcp:set-enabled',
+  filesList: 'files:list',
+  filesRead: 'files:read',
+  filesChanged: 'files:changed',
+  workspacePick: 'workspace:pick',
+  workspaceOpen: 'workspace:open'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -128,4 +133,16 @@ export interface McpServerStatus {
   enabled: boolean
   state: 'connected' | 'error' | 'off'
   tools: string[]
+}
+
+// Lesson 09: one file, as the Files screen lists it.
+export interface FileEntry {
+  path: string // the path the agent uses, like /workspace/notes.md
+  size: number // bytes
+}
+
+export interface FileListing {
+  workspace: string | null // the real folder on disk, if one is picked
+  disk: FileEntry[] // files under /workspace/, read from disk
+  scratch: FileEntry[] // every other file, kept in the thread's state
 }

@@ -7,12 +7,14 @@ export interface Settings {
   theme: ThemeSetting
   model: ModelChoice
   mcpEnabled: string[] // names of the MCP servers to connect
+  workspace: string | null // the folder the agent sees as /workspace/
 }
 
 const DEFAULTS: Settings = {
   theme: 'system',
   model: { provider: 'google', model: 'gemini-3.5-flash-lite' },
-  mcpEnabled: ['docs', 'local']
+  mcpEnabled: ['docs', 'local'],
+  workspace: null
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

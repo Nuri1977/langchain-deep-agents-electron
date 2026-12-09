@@ -4,10 +4,11 @@ import { ThemeToggle } from './components/ThemeToggle'
 import { ThreadSidebar } from './components/ThreadSidebar'
 import { useTheme } from './lib/use-theme'
 import { Chat } from './screens/Chat'
+import { Files } from './screens/Files'
 import { Mcp } from './screens/Mcp'
 import { Playground } from './screens/Playground'
 
-const SCREENS = ['Chat', 'MCP', 'Playground'] as const
+const SCREENS = ['Chat', 'Files', 'MCP', 'Playground'] as const
 const LAST_THREAD = 'forge:last-thread'
 
 // The last open thread survives a reload and a restart.
@@ -70,6 +71,8 @@ export default function App(): React.JSX.Element {
           <ThreadSidebar selected={threadId} onSelect={select} />
           <Chat key={chatKey} threadId={threadId} onThreadId={remember} />
         </div>
+      ) : screen === 'Files' ? (
+        <Files threadId={threadId} />
       ) : screen === 'MCP' ? (
         <Mcp />
       ) : (

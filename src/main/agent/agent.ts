@@ -13,6 +13,7 @@ import { checkpointer } from './memory'
 import { createModel } from './models'
 import { loadSettings } from '../settings'
 import { SYSTEM_PROMPT, WORKSPACE_PROMPT } from './prompts'
+import { buildPermissions } from './permissions'
 import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
 
@@ -36,6 +37,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     model: createModel(choice),
     systemPrompt: workspace ? SYSTEM_PROMPT + WORKSPACE_PROMPT : SYSTEM_PROMPT,
     backend: createBackend(workspace),
+    // Lesson 10: rules for read_file, write_file and friends.
+    permissions: buildPermissions(loadSettings().permissions),
     // Our own tool, plus every tool from the connected MCP servers.
     tools: [getWeather, ...mcpTools()],
     stateSchema: ForgeState,

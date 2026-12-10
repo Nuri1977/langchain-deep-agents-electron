@@ -1,20 +1,22 @@
 import { app } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ModelChoice, ThemeSetting } from '../shared/ipc'
+import type { ModelChoice, PermissionSettings, ThemeSetting } from '../shared/ipc'
 
 export interface Settings {
   theme: ThemeSetting
   model: ModelChoice
   mcpEnabled: string[] // names of the MCP servers to connect
   workspace: string | null // the folder the agent sees as /workspace/
+  permissions: PermissionSettings
 }
 
 const DEFAULTS: Settings = {
   theme: 'system',
   model: { provider: 'google', model: 'gemini-3.5-flash-lite' },
   mcpEnabled: ['docs', 'local'],
-  workspace: null
+  workspace: null,
+  permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false }
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

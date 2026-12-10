@@ -3,9 +3,10 @@ import { watch, type FSWatcher } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import type { StateSnapshot } from '@langchain/langgraph'
-import { IPC, type FileEntry, type FileListing } from '../shared/ipc'
+import { IPC, type FileEntry, type FileListing, type PermissionSettings } from '../shared/ipc'
 import { agentFor, clearAgents } from './agent/ipc'
 import { loadSettings, saveSettings } from './settings'
+import { isValidPattern } from './agent/permissions'
 
 const PREFIX = '/workspace/'
 const SKIP = new Set(['node_modules', '.git'])
@@ -92,6 +93,16 @@ export function registerWorkspaceHandlers(): void {
   ipcMain.handle(IPC.workspaceOpen, async () => {
     const { workspace } = loadSettings()
     if (workspace) await shell.openPath(workspace)
+  })
+
+  // Lesson 10: the permission rules. A bad path is refused here, not when the agent is built.
+  ipcMain.handle(IPC.permissionsGet, () => loadSettings().permissions)
+  ipcMain.handle(IPC.permissionsSet, (_event, next: PermissionSettings) => {
+    const bad = next.protected.find((p) => !isValidPattern(p))
+    if (bad) throw new Error(`Not a valid path pattern: ${bad}`)
+    saveSettings({ permissions: next })
+    clearAgents()
+    return next
   })
 
   // Both sides of the agent's filesystem: real files and scratch files.

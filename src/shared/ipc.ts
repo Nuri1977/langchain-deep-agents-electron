@@ -25,7 +25,9 @@ export const IPC = {
   filesRead: 'files:read',
   filesChanged: 'files:changed',
   workspacePick: 'workspace:pick',
-  workspaceOpen: 'workspace:open'
+  workspaceOpen: 'workspace:open',
+  permissionsGet: 'permissions:get',
+  permissionsSet: 'permissions:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -145,4 +147,10 @@ export interface FileListing {
   workspace: string | null // the real folder on disk, if one is picked
   disk: FileEntry[] // files under /workspace/, read from disk
   scratch: FileEntry[] // every other file, kept in the thread's state
+}
+
+// Lesson 10: the rules the agent's file tools obey.
+export interface PermissionSettings {
+  protected: string[] // paths the agent may neither read nor write, like /workspace/.env
+  readOnly: boolean // when true, the agent may read the workspace but not write to it
 }

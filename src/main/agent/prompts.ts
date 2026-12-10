@@ -11,4 +11,6 @@ export const WORKSPACE_PROMPT = `
 
 The user's workspace folder is at /workspace/. Files there are real files on their computer:
 save anything the user should keep there. Every other path, like /notes.md, is a scratch pad
-that lives in this thread only: use it for working notes the user didn't ask to keep.`
+that lives in this thread only: use it for working notes the user didn't ask to keep.
+Some paths are protected. Protected files may not appear in listings. If a file operation says
+permission denied, tell the user the path is protected, and never guess what it contains.`

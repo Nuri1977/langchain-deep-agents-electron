@@ -6,6 +6,7 @@ import {
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
+  type PermissionSettings,
   type McpServerStatus,
   type ModelChoice,
   type ActiveRun,
@@ -69,6 +70,12 @@ const forge = {
       ipcRenderer.on(IPC.filesChanged, handler)
       return () => ipcRenderer.removeListener(IPC.filesChanged, handler)
     }
+  },
+  // Lesson 10: permission rules.
+  permissions: {
+    get: (): Promise<PermissionSettings> => ipcRenderer.invoke(IPC.permissionsGet),
+    set: (next: PermissionSettings): Promise<PermissionSettings> =>
+      ipcRenderer.invoke(IPC.permissionsSet, next)
   },
   // Lesson 08: MCP servers.
   mcp: {

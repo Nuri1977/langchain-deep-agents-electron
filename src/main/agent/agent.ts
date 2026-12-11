@@ -1,6 +1,7 @@
 import {
   CompositeBackend,
   createDeepAgent,
+  createSummarizationMiddleware,
   FilesystemBackend,
   StateBackend,
   type AnyBackendProtocol,
@@ -72,6 +73,19 @@ function createPermissions(workspace: string | null): FilesystemPermission[] {
     .filter((rule) => rule.paths.length > 0)
 }
 
+// Lesson 18: our own summarization middleware. It has the same name as the built-in one,
+// so it replaces it in place. Gemini's model profile is empty, so the default would
+// fall back to 170,000 tokens; here the user decides when to compact.
+function createCompaction(
+  backend: AnyBackendProtocol
+): ReturnType<typeof createSummarizationMiddleware> {
+  return createSummarizationMiddleware({
+    backend,
+    trigger: { type: 'tokens', value: loadSettings().compactAt },
+    keep: { type: 'messages', value: 6 }
+  })
+}
+
 function createPrompt(workspace: string | null): string {
   let prompt = SYSTEM_PROMPT
   if (workspace) prompt += WORKSPACE_PROMPT
@@ -93,7 +107,11 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     // Our own tools, the browser (Lesson 13), and every tool from the connected MCP servers.
     tools: [getWeather, createSearchDocuments(backend), ...browserTools, ...mcpTools()],
     // Lesson 14: an eval tool, for work that's better done in code.
-    middleware: loadSettings().interpreter ? [createInterpreter()] : [],
+    // Lesson 18: and summarization with our own trigger.
+    middleware: [
+      createCompaction(backend),
+      ...(loadSettings().interpreter ? [createInterpreter()] : [])
+    ],
     // Lesson 15: skills, discovered from both folders.
     skills: SKILL_SOURCES,
     // Lesson 16: loaded into the system prompt; the agent updates it with edit_file.

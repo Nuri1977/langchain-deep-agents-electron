@@ -17,6 +17,7 @@ import { registerBrowserHandlers } from './browser'
 import { registerSkillsHandlers } from './skills'
 import { registerMemoryHandlers } from './memories'
 import { registerRetrievalHandlers } from './retrieval'
+import { registerContextHandlers } from './context'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -72,6 +73,7 @@ function registerIpc(): void {
   registerSkillsHandlers()
   registerMemoryHandlers()
   registerRetrievalHandlers()
+  registerContextHandlers()
 }
 
 app.whenReady().then(() => {

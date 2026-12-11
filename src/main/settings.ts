@@ -11,6 +11,7 @@ export interface Settings {
   permissions: PermissionSettings
   sandbox: boolean // Lesson 12: run the agent's code in a Docker sandbox
   interpreter: boolean // Lesson 14: let the agent compose tools with JavaScript
+  compactAt: number // Lesson 18: summarize the conversation past this many tokens
 }
 
 const DEFAULTS: Settings = {
@@ -20,7 +21,8 @@ const DEFAULTS: Settings = {
   workspace: null,
   permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false },
   sandbox: false,
-  interpreter: true
+  interpreter: true,
+  compactAt: 170_000
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

@@ -45,7 +45,9 @@ export const IPC = {
   memoryOpen: 'memory:open',
   indexStatus: 'index:status',
   indexRun: 'index:run',
-  indexChanged: 'index:changed'
+  indexChanged: 'index:changed',
+  compactGet: 'compact:get',
+  compactSet: 'compact:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'

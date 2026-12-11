@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AIMessage, HumanMessage } from '@langchain/core/messages'
+import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messages'
 import { useStream } from '@langchain/react'
 import {
   Conversation,
@@ -10,6 +10,7 @@ import {
 import { Message, MessageContent, MessageResponse } from '../components/ai-elements/message'
 import { ToolCard } from '../components/ToolCard'
 import { BrowserPanel } from '../components/BrowserPanel'
+import { ContextMeter } from '../components/ContextMeter'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
 
@@ -109,6 +110,8 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
           void addFiles(e.dataTransfer.files)
         }}
       >
+        {/* Lesson 18: the latest model call's input tokens are the size of the context. */}
+        <ContextMeter used={contextTokens(stream.messages)} />
         <Conversation>
           <ConversationContent>
             {stream.messages.length === 0 && (
@@ -287,4 +290,13 @@ function pinnedSkill(msg: HumanMessage): string | null {
   const meta = (msg.additional_kwargs as { skill?: { name?: string } })?.skill
   if (meta?.name) return meta.name
   return /^<skill name="([^"]+)"/.exec(msg.text)?.[1] ?? null
+}
+
+// Lesson 18: the context size is the input tokens of the latest model call.
+function contextTokens(messages: BaseMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const usage = (messages[i] as AIMessage).usage_metadata
+    if (AIMessage.isInstance(messages[i]) && usage) return usage.input_tokens
+  }
+  return 0
 }

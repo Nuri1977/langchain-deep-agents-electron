@@ -92,6 +92,11 @@ const forge = {
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
   },
+  // Lesson 18: when the conversation is summarized.
+  compact: {
+    get: (): Promise<number> => ipcRenderer.invoke(IPC.compactGet),
+    set: (tokens: number): Promise<number> => ipcRenderer.invoke(IPC.compactSet, tokens)
+  },
   // Lesson 17: the search index.
   index: {
     status: (): Promise<IndexStatus> => ipcRenderer.invoke(IPC.indexStatus),

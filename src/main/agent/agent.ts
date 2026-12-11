@@ -13,12 +13,13 @@ import { mcpTools } from './mcp'
 import { checkpointer } from './memory'
 import { createModel } from './models'
 import { loadSettings } from '../settings'
-import { SANDBOX_PROMPT, SYSTEM_PROMPT, WORKSPACE_PROMPT } from './prompts'
+import { INTERPRETER_PROMPT, SANDBOX_PROMPT, SYSTEM_PROMPT, WORKSPACE_PROMPT } from './prompts'
 import { currentSandbox } from '../sandbox'
 import { buildPermissions } from './permissions'
 import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
 import { browserTools } from './tools/browser'
+import { createInterpreter } from './interpreter'
 
 // Extra state that travels with every run, next to messages and files.
 const ForgeState = z.object({
@@ -53,6 +54,7 @@ function createPrompt(workspace: string | null): string {
   let prompt = SYSTEM_PROMPT
   if (workspace) prompt += WORKSPACE_PROMPT
   if (currentSandbox()) prompt += SANDBOX_PROMPT
+  if (loadSettings().interpreter) prompt += INTERPRETER_PROMPT
   return prompt
 }
 
@@ -66,6 +68,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     permissions: createPermissions(workspace),
     // Our own tools, the browser (Lesson 13), and every tool from the connected MCP servers.
     tools: [getWeather, ...browserTools, ...mcpTools()],
+    // Lesson 14: an eval tool, for work that's better done in code.
+    middleware: loadSettings().interpreter ? [createInterpreter()] : [],
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

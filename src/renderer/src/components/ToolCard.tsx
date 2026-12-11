@@ -13,6 +13,11 @@ function show(value: unknown): string {
   return JSON.stringify(value, null, 2)
 }
 
+function evalCode(input: unknown): string {
+  const code = (input as { code?: unknown })?.code
+  return typeof code === 'string' ? code : JSON.stringify(input, null, 2)
+}
+
 const BADGE = {
   running: 'bg-primary/20 text-primary',
   finished: 'bg-success/20 text-success',
@@ -39,7 +44,8 @@ export function ToolCard({ call }: { call: AssembledToolCall }): React.JSX.Eleme
       {open && (
         <div className="space-y-2 border-t border-border px-3 py-2">
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs">
-            {JSON.stringify(call.input, null, 2)}
+            {/* Lesson 14: eval's input is a program, so show it as code. */}
+            {call.name === 'eval' ? evalCode(call.input) : JSON.stringify(call.input, null, 2)}
           </pre>
           {call.status !== 'running' && (
             <pre className="max-h-60 overflow-auto whitespace-pre-wrap font-mono text-xs text-muted-foreground">

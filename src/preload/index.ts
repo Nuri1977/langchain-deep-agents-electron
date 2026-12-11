@@ -90,6 +90,11 @@ const forge = {
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
   },
+  // Lesson 14: the QuickJS interpreter switch.
+  interpreter: {
+    get: (): Promise<boolean> => ipcRenderer.invoke(IPC.interpreterGet),
+    set: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke(IPC.interpreterSet, enabled)
+  },
   // Lesson 12: the Docker sandbox.
   sandbox: {
     status: (): Promise<SandboxStatus> => ipcRenderer.invoke(IPC.sandboxStatus),

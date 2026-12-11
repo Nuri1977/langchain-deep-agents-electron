@@ -4,7 +4,21 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
+  main: {
+    build: {
+      // Lesson 14: @langchain/quickjs pulls in ESM-only packages. The main bundle is
+      // CommonJS, so Vite bundles them in instead of leaving them to require().
+      externalizeDeps: {
+        exclude: [
+          '@langchain/quickjs',
+          'estree-walker',
+          'magic-string',
+          'p-queue',
+          '@sveltejs/acorn-typescript'
+        ]
+      }
+    }
+  },
   preload: {},
   renderer: {
     resolve: {

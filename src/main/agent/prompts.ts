@@ -22,3 +22,10 @@ export const SANDBOX_PROMPT = `
 You have an execute tool that runs shell commands in an isolated Linux sandbox with Python 3.
 The sandbox has no network. Write code under /work/ and run it there. The user's workspace
 folder is not inside the sandbox: to use a workspace file, read it and write a copy under /work/.`
+
+// Lesson 14: when to write code instead of calling tools one by one.
+export const INTERPRETER_PROMPT = `
+
+For calculations over data, or many similar tool calls, write JavaScript and run it with eval.
+Inside eval, await tools.readFile({ file_path }) and tools.getWeather({ city }) are available.
+Return only the final result from your code, not every intermediate value.`

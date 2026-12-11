@@ -10,6 +10,7 @@ export interface Settings {
   workspace: string | null // the folder the agent sees as /workspace/
   permissions: PermissionSettings
   sandbox: boolean // Lesson 12: run the agent's code in a Docker sandbox
+  interpreter: boolean // Lesson 14: let the agent compose tools with JavaScript
 }
 
 const DEFAULTS: Settings = {
@@ -18,7 +19,8 @@ const DEFAULTS: Settings = {
   mcpEnabled: ['docs', 'local'],
   workspace: null,
   permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false },
-  sandbox: false
+  sandbox: false,
+  interpreter: true
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

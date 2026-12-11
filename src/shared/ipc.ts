@@ -34,7 +34,9 @@ export const IPC = {
   sandboxChanged: 'sandbox:changed',
   browserInfo: 'browser:info',
   browserBounds: 'browser:bounds',
-  browserChanged: 'browser:changed'
+  browserChanged: 'browser:changed',
+  interpreterGet: 'interpreter:get',
+  interpreterSet: 'interpreter:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'

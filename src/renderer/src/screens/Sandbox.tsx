@@ -5,11 +5,13 @@ import type { SandboxStatus } from '../../../shared/ipc'
 export function Sandbox(): React.JSX.Element {
   const [status, setStatus] = useState<SandboxStatus | null>(null)
   const [busy, setBusy] = useState(false)
+  const [interpreter, setInterpreter] = useState(true) // Lesson 14
 
   // Load now, and again every time the agent runs a command.
   useEffect(() => {
     const load = (): void => void window.forge.sandbox.status().then(setStatus)
     load()
+    void window.forge.interpreter.get().then(setInterpreter)
     return window.forge.sandbox.onChanged(load)
   }, [])
 
@@ -48,6 +50,23 @@ export function Sandbox(): React.JSX.Element {
                 : 'Docker is not running'}
         </div>
         {status.error && <p className="text-sm text-destructive">{status.error}</p>}
+      </section>
+
+      {/* Lesson 14: code that composes tools, inside the agent loop. */}
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={interpreter}
+            onChange={(e) =>
+              void window.forge.interpreter.set(e.target.checked).then(setInterpreter)
+            }
+          />
+          <span>Let the agent compose tools with JavaScript</span>
+        </label>
+        <div className="font-mono text-xs text-muted-foreground">
+          QuickJS in WebAssembly · tools inside: read_file, get_weather
+        </div>
       </section>
 
       <section className="space-y-3">

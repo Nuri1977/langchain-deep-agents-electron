@@ -63,6 +63,13 @@ export async function stopSandbox(): Promise<void> {
 }
 
 export function registerSandboxHandlers(): void {
+  // Lesson 14: the interpreter switch lives on the same screen. A change rebuilds the agents.
+  ipcMain.handle(IPC.interpreterGet, () => loadSettings().interpreter)
+  ipcMain.handle(IPC.interpreterSet, (_event, enabled: boolean) => {
+    saveSettings({ interpreter: enabled })
+    clearAgents()
+    return enabled
+  })
   ipcMain.handle(IPC.sandboxStatus, () => status())
   ipcMain.handle(IPC.sandboxSet, async (_event, enabled: boolean) => {
     saveSettings({ sandbox: enabled })

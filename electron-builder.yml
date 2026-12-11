@@ -11,6 +11,10 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+# Lesson 15: built-in skills, copied next to the app as plain files.
+extraResources:
+  - from: resources/skills
+    to: skills
 win:
   executableName: forge-agent
 nsis:

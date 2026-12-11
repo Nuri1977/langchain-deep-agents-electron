@@ -20,6 +20,7 @@ import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
 import { browserTools } from './tools/browser'
 import { createInterpreter } from './interpreter'
+import { builtinSkillsDir, userSkillsDir } from '../skills'
 
 // Extra state that travels with every run, next to messages and files.
 const ForgeState = z.object({
@@ -30,23 +31,38 @@ const ForgeState = z.object({
 // everything else, like offloaded tool results, stays in the thread's state.
 // Lesson 12: with a sandbox, everything else lives in the container instead,
 // and the agent gets an execute tool. Commands always run on the default backend.
+// Lesson 15: two more routes, for the built-in skills and the user's skills.
 function createBackend(workspace: string | null): AnyBackendProtocol {
   const sandbox = currentSandbox()
   const scratch = sandbox ?? new StateBackend()
-  if (!workspace) return scratch
   return new CompositeBackend(scratch, {
-    '/workspace/': new FilesystemBackend({ rootDir: workspace, virtualMode: true })
+    '/skills/builtin/': new FilesystemBackend({ rootDir: builtinSkillsDir(), virtualMode: true }),
+    '/skills/user/': new FilesystemBackend({ rootDir: userSkillsDir(), virtualMode: true }),
+    ...(workspace
+      ? { '/workspace/': new FilesystemBackend({ rootDir: workspace, virtualMode: true }) }
+      : {})
   })
+}
+
+// Later sources win, so a skill of yours replaces a built-in one with the same name.
+const SKILL_SOURCES = ['/skills/builtin/', '/skills/user/']
+
+// The built-in skills ship with the app: the agent may read them, never change them.
+const BUILTIN_READ_ONLY: FilesystemPermission = {
+  operations: ['write'],
+  paths: ['/skills/builtin/**'],
+  mode: 'deny'
 }
 
 // Lesson 12: a shell can reach any path in the sandbox, so path rules can't hold there.
 // Deep agents only accepts rules scoped to a route, like the workspace, so we keep those.
 function createPermissions(workspace: string | null): FilesystemPermission[] {
-  const rules = buildPermissions(loadSettings().permissions)
+  const rules = [BUILTIN_READ_ONLY, ...buildPermissions(loadSettings().permissions)]
   if (!currentSandbox()) return rules
-  if (!workspace) return []
+  const routed = (p: string): boolean =>
+    p.startsWith('/skills/') || (workspace !== null && p.startsWith('/workspace/'))
   return rules
-    .map((rule) => ({ ...rule, paths: rule.paths.filter((p) => p.startsWith('/workspace/')) }))
+    .map((rule) => ({ ...rule, paths: rule.paths.filter(routed) }))
     .filter((rule) => rule.paths.length > 0)
 }
 
@@ -70,6 +86,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     tools: [getWeather, ...browserTools, ...mcpTools()],
     // Lesson 14: an eval tool, for work that's better done in code.
     middleware: loadSettings().interpreter ? [createInterpreter()] : [],
+    // Lesson 15: skills, discovered from both folders.
+    skills: SKILL_SOURCES,
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

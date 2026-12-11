@@ -7,6 +7,7 @@ import {
   type SandboxStatus,
   type BrowserBounds,
   type BrowserInfo,
+  type SkillInfo,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -89,6 +90,11 @@ const forge = {
       ipcRenderer.on(IPC.browserChanged, handler)
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
+  },
+  // Lesson 15: skills.
+  skills: {
+    list: (): Promise<SkillInfo[]> => ipcRenderer.invoke(IPC.skillsList),
+    openFolder: (): Promise<string> => ipcRenderer.invoke(IPC.skillsOpen)
   },
   // Lesson 14: the QuickJS interpreter switch.
   interpreter: {

@@ -13,6 +13,9 @@ import { BrowserPanel } from '../components/BrowserPanel'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
 
+// A slash and a skill name, at the start or after a space: /weather-brief
+const SKILL_REFERENCE = /(?<!\S)\/([a-z0-9-]+)/g
+
 interface ChatProps {
   threadId: string | null // null: a new chat, the thread is created on the first message
   onThreadId: (threadId: string) => void
@@ -68,7 +71,14 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
       : text
     // output_version v1 tells the provider these are standard blocks, not its own format.
     const metadata = attachments.length ? { response_metadata: { output_version: 'v1' } } : {}
-    stream.submit({ messages: [{ type: 'human', content, ...metadata }] })
+    // Lesson 15: /skill-name pins that skill. skillsMetadata: null re-reads the skill
+    // folders, so skills you add or edit show up on the next message.
+    const pinnedSkills = [...text.matchAll(SKILL_REFERENCE)].map((m) => m[1])
+    stream.submit({
+      messages: [{ type: 'human', content, ...metadata }],
+      pinnedSkills,
+      skillsMetadata: null
+    } as never)
     setText('')
     setAttachments([])
     setStopped('')
@@ -108,6 +118,18 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
               />
             )}
             {stream.messages.map((msg, i) => {
+              // Lesson 15: a pinned skill arrives as a message. Show a chip, not the whole file.
+              const skill = HumanMessage.isInstance(msg) ? pinnedSkill(msg) : null
+              if (skill) {
+                return (
+                  <div
+                    key={msg.id ?? i}
+                    className="self-end font-mono text-xs text-muted-foreground"
+                  >
+                    pinned skill · {skill}
+                  </div>
+                )
+              }
               if (HumanMessage.isInstance(msg)) {
                 return (
                   <Message key={msg.id ?? i} from="user">
@@ -257,4 +279,12 @@ function Thumbnails({ content }: { content: unknown }): React.JSX.Element | null
       )}
     </div>
   )
+}
+
+// Lesson 15: the skill a pinned-skill message carries. Its metadata may not survive
+// the live stream, so fall back to the <skill name="..."> wrapper the docs define.
+function pinnedSkill(msg: HumanMessage): string | null {
+  const meta = (msg.additional_kwargs as { skill?: { name?: string } })?.skill
+  if (meta?.name) return meta.name
+  return /^<skill name="([^"]+)"/.exec(msg.text)?.[1] ?? null
 }

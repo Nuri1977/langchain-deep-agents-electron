@@ -36,7 +36,9 @@ export const IPC = {
   browserBounds: 'browser:bounds',
   browserChanged: 'browser:changed',
   interpreterGet: 'interpreter:get',
-  interpreterSet: 'interpreter:set'
+  interpreterSet: 'interpreter:set',
+  skillsList: 'skills:list',
+  skillsOpen: 'skills:open'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -202,4 +204,11 @@ export interface BrowserBounds {
   y: number
   width: number
   height: number
+}
+
+// Lesson 15: one skill, as the Skills screen lists it.
+export interface SkillInfo {
+  name: string
+  description: string
+  source: 'built-in' | 'yours'
 }

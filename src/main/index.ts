@@ -14,6 +14,7 @@ import { registerWorkspaceHandlers } from './workspace'
 import { registerAttachmentHandlers } from './attachments'
 import { registerSandboxHandlers, startSandbox, stopSandbox } from './sandbox'
 import { registerBrowserHandlers } from './browser'
+import { registerSkillsHandlers } from './skills'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -66,6 +67,7 @@ function registerIpc(): void {
   registerAttachmentHandlers()
   registerSandboxHandlers()
   registerBrowserHandlers()
+  registerSkillsHandlers()
 }
 
 app.whenReady().then(() => {

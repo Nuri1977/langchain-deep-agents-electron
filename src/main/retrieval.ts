@@ -57,14 +57,11 @@ async function textFiles(dir: string): Promise<string[]> {
 // The protected paths from Lesson 10, as regular expressions: ** spans folders, * doesn't.
 // The indexer reads the disk directly, so it must respect them itself.
 function protectedMatchers(): RegExp[] {
-  return loadSettings().permissions.protected.map((pattern) => {
-    const body = pattern
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\*/g, '\u0000')
-      .replace(/\*/g, '[^/]*')
-      .replace(/\u0000/g, '.*')
-    return new RegExp(`^${body}$`)
-  })
+  const escape = (part: string): string =>
+    part.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')
+  return loadSettings().permissions.protected.map(
+    (pattern) => new RegExp(`^${pattern.split('**').map(escape).join('.*')}$`)
+  )
 }
 
 // Load, split, embed, store: the four indexing steps from the docs.

@@ -18,6 +18,7 @@ import { registerSkillsHandlers } from './skills'
 import { registerMemoryHandlers } from './memories'
 import { registerRetrievalHandlers } from './retrieval'
 import { registerContextHandlers } from './context'
+import { registerForgeProfiles, registerProfileHandlers } from './agent/profiles'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -74,6 +75,7 @@ function registerIpc(): void {
   registerMemoryHandlers()
   registerRetrievalHandlers()
   registerContextHandlers()
+  registerProfileHandlers()
 }
 
 app.whenReady().then(() => {
@@ -81,6 +83,8 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId('dev.forge.agent')
   app.on('browser-window-created', (_, win) => optimizer.watchWindowShortcuts(win))
 
+  // Lesson 19: profiles first, so every agent created afterwards uses them.
+  registerForgeProfiles()
   registerIpc()
   createWindow()
   // Connect MCP servers in the background; agents pick the tools up when ready.

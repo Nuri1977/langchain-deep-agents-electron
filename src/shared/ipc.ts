@@ -47,7 +47,8 @@ export const IPC = {
   indexRun: 'index:run',
   indexChanged: 'index:changed',
   compactGet: 'compact:get',
-  compactSet: 'compact:set'
+  compactSet: 'compact:set',
+  profileGet: 'profile:get'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -228,4 +229,10 @@ export interface IndexStatus {
   chunks: number
   indexing: boolean
   error: string | null
+}
+
+// Lesson 19: the harness profile that applies to a model.
+export interface ProfileInfo {
+  key: string // provider:model, the key deep agents looks up
+  profile: string | null // the merged profile as JSON, or null when none applies
 }

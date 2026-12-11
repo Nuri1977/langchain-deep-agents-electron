@@ -9,6 +9,7 @@ import {
   type BrowserInfo,
   type SkillInfo,
   type IndexStatus,
+  type ProfileInfo,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -91,6 +92,10 @@ const forge = {
       ipcRenderer.on(IPC.browserChanged, handler)
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
+  },
+  // Lesson 19: the harness profile for a model.
+  profile: {
+    get: (choice: ModelChoice): Promise<ProfileInfo> => ipcRenderer.invoke(IPC.profileGet, choice)
   },
   // Lesson 18: when the conversation is summarized.
   compact: {

@@ -31,7 +31,10 @@ export const IPC = {
   attachmentRead: 'attachment:read',
   sandboxStatus: 'sandbox:status',
   sandboxSet: 'sandbox:set',
-  sandboxChanged: 'sandbox:changed'
+  sandboxChanged: 'sandbox:changed',
+  browserInfo: 'browser:info',
+  browserBounds: 'browser:bounds',
+  browserChanged: 'browser:changed'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -182,4 +185,19 @@ export interface SandboxStatus {
   image: string
   history: SandboxCommand[] // the latest commands, newest last
   error: string | null
+}
+
+// Lesson 13: the agent's browser, as the window sees it.
+export interface BrowserInfo {
+  url: string
+  title: string
+  loading: boolean
+}
+
+// Lesson 13: where the browser panel sits in the window, in pixels.
+export interface BrowserBounds {
+  x: number
+  y: number
+  width: number
+  height: number
 }

@@ -13,6 +13,7 @@ import { registerThreadHandlers } from './threads'
 import { registerWorkspaceHandlers } from './workspace'
 import { registerAttachmentHandlers } from './attachments'
 import { registerSandboxHandlers, startSandbox, stopSandbox } from './sandbox'
+import { registerBrowserHandlers } from './browser'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -64,6 +65,7 @@ function registerIpc(): void {
   registerWorkspaceHandlers()
   registerAttachmentHandlers()
   registerSandboxHandlers()
+  registerBrowserHandlers()
 }
 
 app.whenReady().then(() => {

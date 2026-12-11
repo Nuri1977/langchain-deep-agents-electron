@@ -18,6 +18,7 @@ import { currentSandbox } from '../sandbox'
 import { buildPermissions } from './permissions'
 import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
+import { browserTools } from './tools/browser'
 
 // Extra state that travels with every run, next to messages and files.
 const ForgeState = z.object({
@@ -63,8 +64,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     backend: createBackend(workspace),
     // Lesson 10: rules for read_file, write_file and friends.
     permissions: createPermissions(workspace),
-    // Our own tool, plus every tool from the connected MCP servers.
-    tools: [getWeather, ...mcpTools()],
+    // Our own tools, the browser (Lesson 13), and every tool from the connected MCP servers.
+    tools: [getWeather, ...browserTools, ...mcpTools()],
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

@@ -5,6 +5,8 @@ import {
   type AgentStreamRequest,
   type Attachment,
   type SandboxStatus,
+  type BrowserBounds,
+  type BrowserInfo,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -77,6 +79,16 @@ const forge = {
   attachments: {
     pathFor: (file: File): string => webUtils.getPathForFile(file),
     read: (path: string): Promise<Attachment> => ipcRenderer.invoke(IPC.attachmentRead, path)
+  },
+  // Lesson 13: the agent's browser.
+  browser: {
+    info: (): Promise<BrowserInfo> => ipcRenderer.invoke(IPC.browserInfo),
+    place: (bounds: BrowserBounds | null): void => ipcRenderer.send(IPC.browserBounds, bounds),
+    onChanged: (listener: (info: BrowserInfo) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, info: BrowserInfo): void => listener(info)
+      ipcRenderer.on(IPC.browserChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
+    }
   },
   // Lesson 12: the Docker sandbox.
   sandbox: {

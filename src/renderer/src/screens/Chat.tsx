@@ -9,6 +9,7 @@ import {
 } from '../components/ai-elements/conversation'
 import { Message, MessageContent, MessageResponse } from '../components/ai-elements/message'
 import { ToolCard } from '../components/ToolCard'
+import { BrowserPanel } from '../components/BrowserPanel'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
 
@@ -30,6 +31,11 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [dragging, setDragging] = useState(false)
   const [attachError, setAttachError] = useState<string | null>(null)
+  // Lesson 13: the browser panel opens by itself once the agent browses,
+  // unless the user opened or closed it by hand.
+  const [panel, setPanel] = useState<'auto' | 'open' | 'closed'>('auto')
+  const browsing = stream.toolCalls.some((call) => call.name.startsWith('browser_'))
+  const showBrowser = panel === 'open' || (panel === 'auto' && browsing)
 
   // Turn dropped or picked files into attachments. The main process reads the bytes.
   async function addFiles(files: FileList): Promise<void> {
@@ -78,140 +84,153 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   }
 
   return (
-    <main
-      className={`relative mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-hidden px-8 pb-6 ${dragging ? 'ring-2 ring-primary' : ''}`}
-      // Lesson 11: the whole chat is a drop zone.
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        void addFiles(e.dataTransfer.files)
-      }}
-    >
-      <Conversation>
-        <ConversationContent>
-          {stream.messages.length === 0 && (
-            <ConversationEmptyState
-              title="Start a conversation"
-              description="Forge Agent keeps the whole thread in context."
-            />
-          )}
-          {stream.messages.map((msg, i) => {
-            if (HumanMessage.isInstance(msg)) {
-              return (
-                <Message key={msg.id ?? i} from="user">
-                  <MessageContent>
-                    <Thumbnails content={msg.content} />
-                    {msg.text}
-                  </MessageContent>
-                </Message>
-              )
-            }
-            if (AIMessage.isInstance(msg) && (msg.text || msg.tool_calls?.length)) {
-              return (
-                <Message key={msg.id ?? i} from="assistant">
-                  <MessageContent>
-                    {/* The live cards for the tool calls in this message. */}
-                    {stream.toolCalls
-                      .filter((call) => msg.tool_calls?.some((c) => c.id === call.callId))
-                      .map((call) => (
-                        <ToolCard key={call.callId} call={call} />
-                      ))}
-                    {msg.text && <MessageResponse>{msg.text}</MessageResponse>}
-                  </MessageContent>
-                </Message>
-              )
-            }
-            return null
-          })}
-          {stopped && (
-            <Message from="assistant">
-              <MessageContent>
-                <MessageResponse>{stopped}</MessageResponse>
-                <span className="font-mono text-xs text-muted-foreground">
-                  Stopped · not saved to the thread
-                </span>
-              </MessageContent>
-            </Message>
-          )}
-        </ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
-
-      {attachments.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {attachments.map((a, i) => (
-            <span key={i} className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1 text-xs">
-              {a.mimeType.startsWith('image/') ? (
-                <img
-                  src={`data:${a.mimeType};base64,${a.data}`}
-                  alt={a.name}
-                  className="h-8 w-8 rounded object-cover"
-                />
-              ) : (
-                <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono">PDF</span>
-              )}
-              <span className="font-mono">{a.name}</span>
-              <button
-                type="button"
-                onClick={() => setAttachments((list) => list.filter((_, j) => j !== i))}
-              >
-                ✕
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      {attachError && <p className="mt-2 text-sm text-destructive">{attachError}</p>}
-
-      <form
-        onSubmit={(e) => {
+    <div className="flex flex-1 overflow-hidden">
+      <main
+        className={`relative mx-auto flex min-w-0 max-w-4xl flex-1 flex-col overflow-hidden px-8 pb-6 ${dragging ? 'ring-2 ring-primary' : ''}`}
+        // Lesson 11: the whole chat is a drop zone.
+        onDragOver={(e) => {
           e.preventDefault()
-          send()
+          setDragging(true)
         }}
-        className="mt-3 flex gap-3 rounded-2xl border border-border bg-card p-3"
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          void addFiles(e.dataTransfer.files)
+        }}
       >
-        <label className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-sm">
-          Attach
-          <input
-            type="file"
-            multiple
-            accept="image/*,application/pdf"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files) void addFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-        </label>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Message Forge Agent…"
-          className="flex-1 bg-transparent px-2 outline-none"
-        />
-        {stream.isLoading ? (
+        <Conversation>
+          <ConversationContent>
+            {stream.messages.length === 0 && (
+              <ConversationEmptyState
+                title="Start a conversation"
+                description="Forge Agent keeps the whole thread in context."
+              />
+            )}
+            {stream.messages.map((msg, i) => {
+              if (HumanMessage.isInstance(msg)) {
+                return (
+                  <Message key={msg.id ?? i} from="user">
+                    <MessageContent>
+                      <Thumbnails content={msg.content} />
+                      {msg.text}
+                    </MessageContent>
+                  </Message>
+                )
+              }
+              if (AIMessage.isInstance(msg) && (msg.text || msg.tool_calls?.length)) {
+                return (
+                  <Message key={msg.id ?? i} from="assistant">
+                    <MessageContent>
+                      {/* The live cards for the tool calls in this message. */}
+                      {stream.toolCalls
+                        .filter((call) => msg.tool_calls?.some((c) => c.id === call.callId))
+                        .map((call) => (
+                          <ToolCard key={call.callId} call={call} />
+                        ))}
+                      {msg.text && <MessageResponse>{msg.text}</MessageResponse>}
+                    </MessageContent>
+                  </Message>
+                )
+              }
+              return null
+            })}
+            {stopped && (
+              <Message from="assistant">
+                <MessageContent>
+                  <MessageResponse>{stopped}</MessageResponse>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    Stopped · not saved to the thread
+                  </span>
+                </MessageContent>
+              </Message>
+            )}
+          </ConversationContent>
+          <ConversationScrollButton />
+        </Conversation>
+
+        {attachments.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {attachments.map((a, i) => (
+              <span
+                key={i}
+                className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1 text-xs"
+              >
+                {a.mimeType.startsWith('image/') ? (
+                  <img
+                    src={`data:${a.mimeType};base64,${a.data}`}
+                    alt={a.name}
+                    className="h-8 w-8 rounded object-cover"
+                  />
+                ) : (
+                  <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono">PDF</span>
+                )}
+                <span className="font-mono">{a.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachments((list) => list.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {attachError && <p className="mt-2 text-sm text-destructive">{attachError}</p>}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            send()
+          }}
+          className="mt-3 flex gap-3 rounded-2xl border border-border bg-card p-3"
+        >
+          <label className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-sm">
+            Attach
+            <input
+              type="file"
+              multiple
+              accept="image/*,application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) void addFiles(e.target.files)
+                e.target.value = ''
+              }}
+            />
+          </label>
           <button
             type="button"
-            onClick={stop}
-            className="rounded-lg bg-muted px-5 py-2 font-medium"
+            onClick={() => setPanel(showBrowser ? 'closed' : 'open')}
+            className="rounded-lg bg-muted px-3 py-2 text-sm"
           >
-            Stop
+            Browser
           </button>
-        ) : (
-          <button
-            type="submit"
-            className="rounded-lg bg-primary px-5 py-2 font-medium text-primary-foreground"
-          >
-            Send
-          </button>
-        )}
-      </form>
-    </main>
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Message Forge Agent…"
+            className="flex-1 bg-transparent px-2 outline-none"
+          />
+          {stream.isLoading ? (
+            <button
+              type="button"
+              onClick={stop}
+              className="rounded-lg bg-muted px-5 py-2 font-medium"
+            >
+              Stop
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="rounded-lg bg-primary px-5 py-2 font-medium text-primary-foreground"
+            >
+              Send
+            </button>
+          )}
+        </form>
+      </main>
+      {showBrowser && <BrowserPanel onClose={() => setPanel('closed')} />}
+    </div>
   )
 }
 

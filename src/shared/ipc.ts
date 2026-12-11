@@ -27,7 +27,8 @@ export const IPC = {
   workspacePick: 'workspace:pick',
   workspaceOpen: 'workspace:open',
   permissionsGet: 'permissions:get',
-  permissionsSet: 'permissions:set'
+  permissionsSet: 'permissions:set',
+  attachmentRead: 'attachment:read'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -153,4 +154,12 @@ export interface FileListing {
 export interface PermissionSettings {
   protected: string[] // paths the agent may neither read nor write, like /workspace/.env
   readOnly: boolean // when true, the agent may read the workspace but not write to it
+}
+
+// Lesson 11: a file the user dropped into the chat, ready to send to the model.
+export interface Attachment {
+  name: string // the file name, shown on the chip
+  mimeType: string // image/png, application/pdf, ...
+  data: string // the bytes, base64 encoded
+  size: number // in bytes
 }

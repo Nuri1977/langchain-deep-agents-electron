@@ -1,7 +1,7 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { watch, type FSWatcher } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
+import { extname, join, relative, resolve, sep } from 'node:path'
 import type { StateSnapshot } from '@langchain/langgraph'
 import { IPC, type FileEntry, type FileListing, type PermissionSettings } from '../shared/ipc'
 import { agentFor, clearAgents } from './agent/ipc'
@@ -11,6 +11,13 @@ import { isValidPattern } from './agent/permissions'
 const PREFIX = '/workspace/'
 const SKIP = new Set(['node_modules', '.git'])
 const MAX_FILES = 500
+const IMAGE_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp'
+}
 
 // Every file under the workspace, as the agent sees it: /workspace/...
 async function listDisk(root: string): Promise<FileEntry[]> {
@@ -118,7 +125,13 @@ export function registerWorkspaceHandlers(): void {
   // Read one file: from disk under /workspace/, from the thread's state otherwise.
   ipcMain.handle(IPC.filesRead, async (_event, threadId: string | null, path: string) => {
     const { workspace } = loadSettings()
-    if (workspace && path.startsWith(PREFIX)) return readFile(onDisk(workspace, path), 'utf8')
+    if (workspace && path.startsWith(PREFIX)) {
+      const full = onDisk(workspace, path)
+      // Lesson 11: images come back as a data URL, so the viewer can show them.
+      const image = IMAGE_TYPES[extname(full).toLowerCase()]
+      if (image) return `data:${image};base64,${(await readFile(full)).toString('base64')}`
+      return readFile(full, 'utf8')
+    }
     const file = (await scratchFiles(threadId))[path]
     return file ? text(file.content) : ''
   })

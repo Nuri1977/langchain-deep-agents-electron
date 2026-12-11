@@ -1,8 +1,9 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import {
   IPC,
   type AgentEvent,
   type AgentStreamRequest,
+  type Attachment,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -70,6 +71,11 @@ const forge = {
       ipcRenderer.on(IPC.filesChanged, handler)
       return () => ipcRenderer.removeListener(IPC.filesChanged, handler)
     }
+  },
+  // Lesson 11: dropped files. A File from a drop only knows its path in the preload.
+  attachments: {
+    pathFor: (file: File): string => webUtils.getPathForFile(file),
+    read: (path: string): Promise<Attachment> => ipcRenderer.invoke(IPC.attachmentRead, path)
   },
   // Lesson 10: permission rules.
   permissions: {

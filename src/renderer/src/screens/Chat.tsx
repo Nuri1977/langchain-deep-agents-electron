@@ -10,6 +10,7 @@ import {
 import { Message, MessageContent, MessageResponse } from '../components/ai-elements/message'
 import { ToolCard } from '../components/ToolCard'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
+import type { Attachment } from '../../../shared/ipc'
 
 interface ChatProps {
   threadId: string | null // null: a new chat, the thread is created on the first message
@@ -25,11 +26,45 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   const stream = useStream({ transport, threadId, onThreadId })
   const [text, setText] = useState('')
   const [stopped, setStopped] = useState('') // partial answer kept on screen after Stop
+  // Lesson 11: files waiting to be sent, and whether a drag is over the window.
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [dragging, setDragging] = useState(false)
+  const [attachError, setAttachError] = useState<string | null>(null)
+
+  // Turn dropped or picked files into attachments. The main process reads the bytes.
+  async function addFiles(files: FileList): Promise<void> {
+    setAttachError(null)
+    for (const file of Array.from(files)) {
+      try {
+        const attachment = await window.forge.attachments.read(
+          window.forge.attachments.pathFor(file)
+        )
+        setAttachments((list) => [...list, attachment])
+      } catch (err) {
+        setAttachError(err instanceof Error ? err.message.replace(/^.*Error: /, '') : String(err))
+      }
+    }
+  }
 
   function send(): void {
-    if (!text.trim() || stream.isLoading) return
-    stream.submit({ messages: [{ type: 'human', content: text }] })
+    if ((!text.trim() && attachments.length === 0) || stream.isLoading) return
+    // With attachments, the message is a list of standard content blocks:
+    // one text block, then one image or file block per attachment.
+    const content = attachments.length
+      ? [
+          { type: 'text', text: text || 'Describe the attached files.' },
+          ...attachments.map((a) => ({
+            type: a.mimeType.startsWith('image/') ? 'image' : 'file',
+            mimeType: a.mimeType,
+            data: a.data
+          }))
+        ]
+      : text
+    // output_version v1 tells the provider these are standard blocks, not its own format.
+    const metadata = attachments.length ? { response_metadata: { output_version: 'v1' } } : {}
+    stream.submit({ messages: [{ type: 'human', content, ...metadata }] })
     setText('')
+    setAttachments([])
     setStopped('')
   }
 
@@ -43,7 +78,20 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-hidden px-8 pb-6">
+    <main
+      className={`relative mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-hidden px-8 pb-6 ${dragging ? 'ring-2 ring-primary' : ''}`}
+      // Lesson 11: the whole chat is a drop zone.
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        void addFiles(e.dataTransfer.files)
+      }}
+    >
       <Conversation>
         <ConversationContent>
           {stream.messages.length === 0 && (
@@ -56,7 +104,10 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
             if (HumanMessage.isInstance(msg)) {
               return (
                 <Message key={msg.id ?? i} from="user">
-                  <MessageContent>{msg.text}</MessageContent>
+                  <MessageContent>
+                    <Thumbnails content={msg.content} />
+                    {msg.text}
+                  </MessageContent>
                 </Message>
               )
             }
@@ -91,6 +142,32 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         <ConversationScrollButton />
       </Conversation>
 
+      {attachments.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {attachments.map((a, i) => (
+            <span key={i} className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1 text-xs">
+              {a.mimeType.startsWith('image/') ? (
+                <img
+                  src={`data:${a.mimeType};base64,${a.data}`}
+                  alt={a.name}
+                  className="h-8 w-8 rounded object-cover"
+                />
+              ) : (
+                <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono">PDF</span>
+              )}
+              <span className="font-mono">{a.name}</span>
+              <button
+                type="button"
+                onClick={() => setAttachments((list) => list.filter((_, j) => j !== i))}
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      {attachError && <p className="mt-2 text-sm text-destructive">{attachError}</p>}
+
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -98,6 +175,19 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         }}
         className="mt-3 flex gap-3 rounded-2xl border border-border bg-card p-3"
       >
+        <label className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-sm">
+          Attach
+          <input
+            type="file"
+            multiple
+            accept="image/*,application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files) void addFiles(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -122,5 +212,30 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         )}
       </form>
     </main>
+  )
+}
+
+// Lesson 11: small previews of the images a user message carried.
+function Thumbnails({ content }: { content: unknown }): React.JSX.Element | null {
+  if (!Array.isArray(content)) return null
+  const media = content.filter((b) => b?.type === 'image' || b?.type === 'file')
+  if (media.length === 0) return null
+  return (
+    <div className="mb-2 flex flex-wrap gap-2">
+      {media.map((b, i) =>
+        b.type === 'image' ? (
+          <img
+            key={i}
+            src={`data:${b.mimeType};base64,${b.data}`}
+            alt=""
+            className="h-24 rounded-lg"
+          />
+        ) : (
+          <span key={i} className="rounded bg-primary/20 px-2 py-1 font-mono text-xs">
+            PDF
+          </span>
+        )
+      )}
+    </div>
   )
 }

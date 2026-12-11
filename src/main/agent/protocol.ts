@@ -34,7 +34,10 @@ function toWire<T>(value: T): T {
 // The text of the first message in a run's input, for the thread title.
 function firstText(input: unknown): string {
   const first = (input as { messages?: { content?: unknown }[] })?.messages?.[0]?.content
-  return typeof first === 'string' ? first : ''
+  if (typeof first === 'string') return first
+  // Lesson 11: a message with attachments is a list of blocks. Use its text block.
+  const text = Array.isArray(first) ? first.find((b) => b?.type === 'text') : undefined
+  return text?.text ?? ''
 }
 
 function startRun(sender: WebContents, threadId: string, runId: string, input: unknown): void {

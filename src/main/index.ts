@@ -11,6 +11,7 @@ import { registerStreamHandlers } from './agent/stream'
 import { registerProtocolHandlers } from './agent/protocol'
 import { registerThreadHandlers } from './threads'
 import { registerWorkspaceHandlers } from './workspace'
+import { registerAttachmentHandlers } from './attachments'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -60,6 +61,7 @@ function registerIpc(): void {
   registerProtocolHandlers()
   registerThreadHandlers()
   registerWorkspaceHandlers()
+  registerAttachmentHandlers()
 }
 
 app.whenReady().then(() => {

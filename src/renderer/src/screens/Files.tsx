@@ -101,9 +101,18 @@ export function Files({ threadId }: { threadId: string | null }): React.JSX.Elem
         {open ? (
           <>
             <div className="border-b border-border px-5 py-3 font-mono text-sm">{open}</div>
-            <pre className="flex-1 overflow-auto whitespace-pre-wrap p-5 font-mono text-sm">
-              {content}
-            </pre>
+            {content.startsWith('data:image/') ? (
+              // Lesson 11: images get a real preview.
+              <img
+                src={content}
+                alt={open}
+                className="m-5 max-h-full max-w-full self-start rounded-lg"
+              />
+            ) : (
+              <pre className="flex-1 overflow-auto whitespace-pre-wrap p-5 font-mono text-sm">
+                {content}
+              </pre>
+            )}
           </>
         ) : (
           <p className="m-auto text-sm text-muted-foreground">Pick a file to view it</p>

@@ -28,7 +28,10 @@ export const IPC = {
   workspaceOpen: 'workspace:open',
   permissionsGet: 'permissions:get',
   permissionsSet: 'permissions:set',
-  attachmentRead: 'attachment:read'
+  attachmentRead: 'attachment:read',
+  sandboxStatus: 'sandbox:status',
+  sandboxSet: 'sandbox:set',
+  sandboxChanged: 'sandbox:changed'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -162,4 +165,21 @@ export interface Attachment {
   mimeType: string // image/png, application/pdf, ...
   data: string // the bytes, base64 encoded
   size: number // in bytes
+}
+
+// Lesson 12: one command the agent ran in the sandbox.
+export interface SandboxCommand {
+  command: string
+  output: string
+  exitCode: number
+}
+
+// Lesson 12: what the Sandbox screen shows.
+export interface SandboxStatus {
+  enabled: boolean // the user turned the sandbox on
+  dockerReady: boolean // Docker is installed and running
+  id: string | null // the running container's name
+  image: string
+  history: SandboxCommand[] // the latest commands, newest last
+  error: string | null
 }

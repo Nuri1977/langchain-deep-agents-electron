@@ -12,6 +12,7 @@ import { registerProtocolHandlers } from './agent/protocol'
 import { registerThreadHandlers } from './threads'
 import { registerWorkspaceHandlers } from './workspace'
 import { registerAttachmentHandlers } from './attachments'
+import { registerSandboxHandlers, startSandbox, stopSandbox } from './sandbox'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -62,6 +63,7 @@ function registerIpc(): void {
   registerThreadHandlers()
   registerWorkspaceHandlers()
   registerAttachmentHandlers()
+  registerSandboxHandlers()
 }
 
 app.whenReady().then(() => {
@@ -73,6 +75,8 @@ app.whenReady().then(() => {
   createWindow()
   // Connect MCP servers in the background; agents pick the tools up when ready.
   void connectMcp().then(clearAgents)
+  // Lesson 12: start the sandbox if it was on when the app closed.
+  void startSandbox()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -85,7 +89,7 @@ app.on('before-quit', (event) => {
   if (closing) return
   closing = true
   event.preventDefault()
-  void closeMcp().finally(() => app.quit())
+  void Promise.all([closeMcp(), stopSandbox()]).finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => {

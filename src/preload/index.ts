@@ -4,6 +4,7 @@ import {
   type AgentEvent,
   type AgentStreamRequest,
   type Attachment,
+  type SandboxStatus,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -76,6 +77,16 @@ const forge = {
   attachments: {
     pathFor: (file: File): string => webUtils.getPathForFile(file),
     read: (path: string): Promise<Attachment> => ipcRenderer.invoke(IPC.attachmentRead, path)
+  },
+  // Lesson 12: the Docker sandbox.
+  sandbox: {
+    status: (): Promise<SandboxStatus> => ipcRenderer.invoke(IPC.sandboxStatus),
+    set: (enabled: boolean): Promise<SandboxStatus> => ipcRenderer.invoke(IPC.sandboxSet, enabled),
+    onChanged: (listener: () => void): (() => void) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.sandboxChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.sandboxChanged, handler)
+    }
   },
   // Lesson 10: permission rules.
   permissions: {

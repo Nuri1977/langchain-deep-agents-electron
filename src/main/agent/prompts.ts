@@ -14,3 +14,10 @@ save anything the user should keep there. Every other path, like /notes.md, is a
 that lives in this thread only: use it for working notes the user didn't ask to keep.
 Some paths are protected. Protected files may not appear in listings. If a file operation says
 permission denied, tell the user the path is protected, and never guess what it contains.`
+
+// Lesson 12: tell the agent it can run code, and where.
+export const SANDBOX_PROMPT = `
+
+You have an execute tool that runs shell commands in an isolated Linux sandbox with Python 3.
+The sandbox has no network. Write code under /work/ and run it there. The user's workspace
+folder is not inside the sandbox: to use a workspace file, read it and write a copy under /work/.`

@@ -6,10 +6,11 @@ import { useTheme } from './lib/use-theme'
 import { Chat } from './screens/Chat'
 import { Files } from './screens/Files'
 import { Permissions } from './screens/Permissions'
+import { Sandbox } from './screens/Sandbox'
 import { Mcp } from './screens/Mcp'
 import { Playground } from './screens/Playground'
 
-const SCREENS = ['Chat', 'Files', 'Permissions', 'MCP', 'Playground'] as const
+const SCREENS = ['Chat', 'Files', 'Permissions', 'Sandbox', 'MCP', 'Playground'] as const
 const LAST_THREAD = 'forge:last-thread'
 
 // The last open thread survives a reload and a restart.
@@ -76,6 +77,8 @@ export default function App(): React.JSX.Element {
         <Files threadId={threadId} />
       ) : screen === 'Permissions' ? (
         <Permissions />
+      ) : screen === 'Sandbox' ? (
+        <Sandbox />
       ) : screen === 'MCP' ? (
         <Mcp />
       ) : (

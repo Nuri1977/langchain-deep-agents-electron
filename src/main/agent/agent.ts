@@ -3,7 +3,8 @@ import {
   createDeepAgent,
   FilesystemBackend,
   StateBackend,
-  type AnyBackendProtocol
+  type AnyBackendProtocol,
+  type FilesystemPermission
 } from 'deepagents'
 import { toolStrategy } from 'langchain'
 import { z } from 'zod'
@@ -12,7 +13,8 @@ import { mcpTools } from './mcp'
 import { checkpointer } from './memory'
 import { createModel } from './models'
 import { loadSettings } from '../settings'
-import { SYSTEM_PROMPT, WORKSPACE_PROMPT } from './prompts'
+import { SANDBOX_PROMPT, SYSTEM_PROMPT, WORKSPACE_PROMPT } from './prompts'
+import { currentSandbox } from '../sandbox'
 import { buildPermissions } from './permissions'
 import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
@@ -24,21 +26,43 @@ const ForgeState = z.object({
 
 // Where files live. Paths under /workspace/ go to the real folder on disk;
 // everything else, like offloaded tool results, stays in the thread's state.
+// Lesson 12: with a sandbox, everything else lives in the container instead,
+// and the agent gets an execute tool. Commands always run on the default backend.
 function createBackend(workspace: string | null): AnyBackendProtocol {
-  if (!workspace) return new StateBackend()
-  return new CompositeBackend(new StateBackend(), {
+  const sandbox = currentSandbox()
+  const scratch = sandbox ?? new StateBackend()
+  if (!workspace) return scratch
+  return new CompositeBackend(scratch, {
     '/workspace/': new FilesystemBackend({ rootDir: workspace, virtualMode: true })
   })
+}
+
+// Lesson 12: a shell can reach any path in the sandbox, so path rules can't hold there.
+// Deep agents only accepts rules scoped to a route, like the workspace, so we keep those.
+function createPermissions(workspace: string | null): FilesystemPermission[] {
+  const rules = buildPermissions(loadSettings().permissions)
+  if (!currentSandbox()) return rules
+  if (!workspace) return []
+  return rules
+    .map((rule) => ({ ...rule, paths: rule.paths.filter((p) => p.startsWith('/workspace/')) }))
+    .filter((rule) => rule.paths.length > 0)
+}
+
+function createPrompt(workspace: string | null): string {
+  let prompt = SYSTEM_PROMPT
+  if (workspace) prompt += WORKSPACE_PROMPT
+  if (currentSandbox()) prompt += SANDBOX_PROMPT
+  return prompt
 }
 
 export function createAgent(choice: ModelChoice, brief: boolean) {
   const { workspace } = loadSettings()
   return createDeepAgent({
     model: createModel(choice),
-    systemPrompt: workspace ? SYSTEM_PROMPT + WORKSPACE_PROMPT : SYSTEM_PROMPT,
+    systemPrompt: createPrompt(workspace),
     backend: createBackend(workspace),
     // Lesson 10: rules for read_file, write_file and friends.
-    permissions: buildPermissions(loadSettings().permissions),
+    permissions: createPermissions(workspace),
     // Our own tool, plus every tool from the connected MCP servers.
     tools: [getWeather, ...mcpTools()],
     stateSchema: ForgeState,

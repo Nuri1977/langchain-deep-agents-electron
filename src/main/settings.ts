@@ -9,6 +9,7 @@ export interface Settings {
   mcpEnabled: string[] // names of the MCP servers to connect
   workspace: string | null // the folder the agent sees as /workspace/
   permissions: PermissionSettings
+  sandbox: boolean // Lesson 12: run the agent's code in a Docker sandbox
 }
 
 const DEFAULTS: Settings = {
@@ -16,7 +17,8 @@ const DEFAULTS: Settings = {
   model: { provider: 'google', model: 'gemini-3.5-flash-lite' },
   mcpEnabled: ['docs', 'local'],
   workspace: null,
-  permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false }
+  permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false },
+  sandbox: false
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

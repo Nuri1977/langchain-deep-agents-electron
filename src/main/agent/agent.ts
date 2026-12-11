@@ -21,6 +21,7 @@ import { getWeather } from './tools/get-weather'
 import { browserTools } from './tools/browser'
 import { createInterpreter } from './interpreter'
 import { builtinSkillsDir, userSkillsDir } from '../skills'
+import { memoriesDir } from '../memories'
 
 // Extra state that travels with every run, next to messages and files.
 const ForgeState = z.object({
@@ -32,12 +33,14 @@ const ForgeState = z.object({
 // Lesson 12: with a sandbox, everything else lives in the container instead,
 // and the agent gets an execute tool. Commands always run on the default backend.
 // Lesson 15: two more routes, for the built-in skills and the user's skills.
+// Lesson 16: and one for long-term memory, a folder that outlives every thread.
 function createBackend(workspace: string | null): AnyBackendProtocol {
   const sandbox = currentSandbox()
   const scratch = sandbox ?? new StateBackend()
   return new CompositeBackend(scratch, {
     '/skills/builtin/': new FilesystemBackend({ rootDir: builtinSkillsDir(), virtualMode: true }),
     '/skills/user/': new FilesystemBackend({ rootDir: userSkillsDir(), virtualMode: true }),
+    '/memories/': new FilesystemBackend({ rootDir: memoriesDir(), virtualMode: true }),
     ...(workspace
       ? { '/workspace/': new FilesystemBackend({ rootDir: workspace, virtualMode: true }) }
       : {})
@@ -60,7 +63,9 @@ function createPermissions(workspace: string | null): FilesystemPermission[] {
   const rules = [BUILTIN_READ_ONLY, ...buildPermissions(loadSettings().permissions)]
   if (!currentSandbox()) return rules
   const routed = (p: string): boolean =>
-    p.startsWith('/skills/') || (workspace !== null && p.startsWith('/workspace/'))
+    p.startsWith('/skills/') ||
+    p.startsWith('/memories/') ||
+    (workspace !== null && p.startsWith('/workspace/'))
   return rules
     .map((rule) => ({ ...rule, paths: rule.paths.filter(routed) }))
     .filter((rule) => rule.paths.length > 0)
@@ -88,6 +93,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     middleware: loadSettings().interpreter ? [createInterpreter()] : [],
     // Lesson 15: skills, discovered from both folders.
     skills: SKILL_SOURCES,
+    // Lesson 16: loaded into the system prompt; the agent updates it with edit_file.
+    memory: ['/memories/AGENTS.md'],
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

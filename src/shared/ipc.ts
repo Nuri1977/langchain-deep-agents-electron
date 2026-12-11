@@ -38,7 +38,11 @@ export const IPC = {
   interpreterGet: 'interpreter:get',
   interpreterSet: 'interpreter:set',
   skillsList: 'skills:list',
-  skillsOpen: 'skills:open'
+  skillsOpen: 'skills:open',
+  memoryRead: 'memory:read',
+  memoryWrite: 'memory:write',
+  memoryReset: 'memory:reset',
+  memoryOpen: 'memory:open'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'

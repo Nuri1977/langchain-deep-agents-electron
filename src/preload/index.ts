@@ -91,6 +91,13 @@ const forge = {
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
   },
+  // Lesson 16: long-term memory, as one markdown file.
+  memory: {
+    read: (): Promise<string> => ipcRenderer.invoke(IPC.memoryRead),
+    write: (text: string): Promise<void> => ipcRenderer.invoke(IPC.memoryWrite, text),
+    reset: (): Promise<string> => ipcRenderer.invoke(IPC.memoryReset),
+    openFolder: (): Promise<string> => ipcRenderer.invoke(IPC.memoryOpen)
+  },
   // Lesson 15: skills.
   skills: {
     list: (): Promise<SkillInfo[]> => ipcRenderer.invoke(IPC.skillsList),

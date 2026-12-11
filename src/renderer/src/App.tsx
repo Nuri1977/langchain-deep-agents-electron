@@ -8,10 +8,20 @@ import { Files } from './screens/Files'
 import { Permissions } from './screens/Permissions'
 import { Sandbox } from './screens/Sandbox'
 import { Skills } from './screens/Skills'
+import { Memory } from './screens/Memory'
 import { Mcp } from './screens/Mcp'
 import { Playground } from './screens/Playground'
 
-const SCREENS = ['Chat', 'Files', 'Skills', 'Permissions', 'Sandbox', 'MCP', 'Playground'] as const
+const SCREENS = [
+  'Chat',
+  'Files',
+  'Skills',
+  'Memory',
+  'Permissions',
+  'Sandbox',
+  'MCP',
+  'Playground'
+] as const
 const LAST_THREAD = 'forge:last-thread'
 
 // The last open thread survives a reload and a restart.
@@ -78,6 +88,8 @@ export default function App(): React.JSX.Element {
         <Files threadId={threadId} />
       ) : screen === 'Skills' ? (
         <Skills />
+      ) : screen === 'Memory' ? (
+        <Memory />
       ) : screen === 'Permissions' ? (
         <Permissions />
       ) : screen === 'Sandbox' ? (

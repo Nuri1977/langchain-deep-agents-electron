@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FileEntry, FileListing } from '../../../shared/ipc'
+import { IndexPanel } from '../components/IndexPanel'
 
 const EMPTY: FileListing = { workspace: null, disk: [], scratch: [] }
 
@@ -89,6 +90,7 @@ export function Files({ threadId }: { threadId: string | null }): React.JSX.Elem
             </button>
           </div>
         </div>
+        {listing.workspace && <IndexPanel />}
         <FileList title="Workspace · on disk" files={listing.disk} open={open} onOpen={setOpen} />
         <FileList
           title="Scratch · this thread"

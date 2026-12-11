@@ -22,6 +22,7 @@ import { browserTools } from './tools/browser'
 import { createInterpreter } from './interpreter'
 import { builtinSkillsDir, userSkillsDir } from '../skills'
 import { memoriesDir } from '../memories'
+import { createSearchDocuments } from './tools/search-documents'
 
 // Extra state that travels with every run, next to messages and files.
 const ForgeState = z.object({
@@ -81,14 +82,16 @@ function createPrompt(workspace: string | null): string {
 
 export function createAgent(choice: ModelChoice, brief: boolean) {
   const { workspace } = loadSettings()
+  // Lesson 17: one backend, shared with the search tool, so its files land in the same place.
+  const backend = createBackend(workspace)
   return createDeepAgent({
     model: createModel(choice),
     systemPrompt: createPrompt(workspace),
-    backend: createBackend(workspace),
+    backend,
     // Lesson 10: rules for read_file, write_file and friends.
     permissions: createPermissions(workspace),
     // Our own tools, the browser (Lesson 13), and every tool from the connected MCP servers.
-    tools: [getWeather, ...browserTools, ...mcpTools()],
+    tools: [getWeather, createSearchDocuments(backend), ...browserTools, ...mcpTools()],
     // Lesson 14: an eval tool, for work that's better done in code.
     middleware: loadSettings().interpreter ? [createInterpreter()] : [],
     // Lesson 15: skills, discovered from both folders.

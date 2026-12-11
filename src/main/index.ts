@@ -16,6 +16,7 @@ import { registerSandboxHandlers, startSandbox, stopSandbox } from './sandbox'
 import { registerBrowserHandlers } from './browser'
 import { registerSkillsHandlers } from './skills'
 import { registerMemoryHandlers } from './memories'
+import { registerRetrievalHandlers } from './retrieval'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -70,6 +71,7 @@ function registerIpc(): void {
   registerBrowserHandlers()
   registerSkillsHandlers()
   registerMemoryHandlers()
+  registerRetrievalHandlers()
 }
 
 app.whenReady().then(() => {

@@ -8,6 +8,7 @@ import {
   type BrowserBounds,
   type BrowserInfo,
   type SkillInfo,
+  type IndexStatus,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -89,6 +90,16 @@ const forge = {
       const handler = (_event: IpcRendererEvent, info: BrowserInfo): void => listener(info)
       ipcRenderer.on(IPC.browserChanged, handler)
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
+    }
+  },
+  // Lesson 17: the search index.
+  index: {
+    status: (): Promise<IndexStatus> => ipcRenderer.invoke(IPC.indexStatus),
+    run: (): Promise<IndexStatus> => ipcRenderer.invoke(IPC.indexRun),
+    onChanged: (listener: (status: IndexStatus) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, status: IndexStatus): void => listener(status)
+      ipcRenderer.on(IPC.indexChanged, handler)
+      return () => ipcRenderer.removeListener(IPC.indexChanged, handler)
     }
   },
   // Lesson 16: long-term memory, as one markdown file.

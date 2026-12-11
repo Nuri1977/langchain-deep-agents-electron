@@ -42,7 +42,10 @@ export const IPC = {
   memoryRead: 'memory:read',
   memoryWrite: 'memory:write',
   memoryReset: 'memory:reset',
-  memoryOpen: 'memory:open'
+  memoryOpen: 'memory:open',
+  indexStatus: 'index:status',
+  indexRun: 'index:run',
+  indexChanged: 'index:changed'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -215,4 +218,12 @@ export interface SkillInfo {
   name: string
   description: string
   source: 'built-in' | 'yours'
+}
+
+// Lesson 17: the search index over the workspace's documents.
+export interface IndexStatus {
+  files: number
+  chunks: number
+  indexing: boolean
+  error: string | null
 }

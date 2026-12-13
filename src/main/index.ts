@@ -19,6 +19,7 @@ import { registerMemoryHandlers } from './memories'
 import { registerRetrievalHandlers } from './retrieval'
 import { registerContextHandlers } from './context'
 import { registerForgeProfiles, registerProfileHandlers } from './agent/profiles'
+import { registerProgressHandlers } from './progress'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -76,6 +77,7 @@ function registerIpc(): void {
   registerRetrievalHandlers()
   registerContextHandlers()
   registerProfileHandlers()
+  registerProgressHandlers()
 }
 
 app.whenReady().then(() => {

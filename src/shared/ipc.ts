@@ -48,7 +48,8 @@ export const IPC = {
   indexChanged: 'index:changed',
   compactGet: 'compact:get',
   compactSet: 'compact:set',
-  profileGet: 'profile:get'
+  profileGet: 'profile:get',
+  progressSet: 'progress:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -235,4 +236,10 @@ export interface IndexStatus {
 export interface ProfileInfo {
   key: string // provider:model, the key deep agents looks up
   profile: string | null // the merged profile as JSON, or null when none applies
+}
+
+// Lesson 20: one item of the agent's plan, as write_todos stores it.
+export interface TodoItem {
+  content: string
+  status: 'pending' | 'in_progress' | 'completed'
 }

@@ -7,7 +7,7 @@ import {
   type AnyBackendProtocol,
   type FilesystemPermission
 } from 'deepagents'
-import { toolStrategy } from 'langchain'
+import { toolStrategy, todoListMiddleware } from 'langchain'
 import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
 import { mcpTools } from './mcp'
@@ -110,6 +110,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     // Lesson 18: and summarization with our own trigger.
     middleware: [
       createCompaction(backend),
+      // Lesson 20: planning. Adds write_todos and a todos channel in the agent's state.
+      todoListMiddleware(),
       ...(loadSettings().interpreter ? [createInterpreter()] : [])
     ],
     // Lesson 15: skills, discovered from both folders.

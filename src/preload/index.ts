@@ -93,6 +93,10 @@ const forge = {
       return () => ipcRenderer.removeListener(IPC.browserChanged, handler)
     }
   },
+  // Lesson 20: plan progress on the taskbar or dock.
+  progress: {
+    set: (done: number, total: number): void => ipcRenderer.send(IPC.progressSet, done, total)
+  },
   // Lesson 19: the harness profile for a model.
   profile: {
     get: (choice: ModelChoice): Promise<ProfileInfo> => ipcRenderer.invoke(IPC.profileGet, choice)

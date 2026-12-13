@@ -11,6 +11,8 @@ import { Message, MessageContent, MessageResponse } from '../components/ai-eleme
 import { ToolCard } from '../components/ToolCard'
 import { BrowserPanel } from '../components/BrowserPanel'
 import { ContextMeter } from '../components/ContextMeter'
+import { TodoPanel } from '../components/TodoPanel'
+import type { TodoItem } from '../../../shared/ipc'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
 
@@ -112,6 +114,8 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
       >
         {/* Lesson 18: the latest model call's input tokens are the size of the context. */}
         <ContextMeter used={contextTokens(stream.messages)} />
+        {/* Lesson 20: the plan lives in the agent's state, in the todos channel. */}
+        <TodoPanel todos={(stream.values as { todos?: TodoItem[] })?.todos ?? []} />
         <Conversation>
           <ConversationContent>
             {stream.messages.length === 0 && (

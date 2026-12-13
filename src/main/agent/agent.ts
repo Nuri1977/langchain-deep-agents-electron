@@ -21,6 +21,7 @@ import { ResearchBrief } from './schemas/research-brief'
 import { getWeather } from './tools/get-weather'
 import { browserTools } from './tools/browser'
 import { createInterpreter } from './interpreter'
+import { createSubagents } from './subagents'
 import { builtinSkillsDir, userSkillsDir } from '../skills'
 import { memoriesDir } from '../memories'
 import { createSearchDocuments } from './tools/search-documents'
@@ -114,6 +115,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
       todoListMiddleware(),
       ...(loadSettings().interpreter ? [createInterpreter()] : [])
     ],
+    // Lesson 21: helpers for the task tool. The general-purpose subagent is added for us.
+    subagents: createSubagents(),
     // Lesson 15: skills, discovered from both folders.
     skills: SKILL_SOURCES,
     // Lesson 16: loaded into the system prompt; the agent updates it with edit_file.

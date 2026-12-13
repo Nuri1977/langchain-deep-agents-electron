@@ -1,0 +1,38 @@
+import type { SubAgent } from 'deepagents'
+import { browserNavigate, browserRun, browserSnapshot } from './tools/browser'
+import { createModel } from './models'
+
+// Lesson 21: two helpers the main agent can hand work to with the task tool.
+// Each one starts with a fresh context and returns only its final answer.
+export function createSubagents(): SubAgent[] {
+  return [
+    {
+      name: 'researcher',
+      // The main agent reads only this description to decide when to delegate.
+      description:
+        'Researches one question by reading web pages, and returns a short brief with sources. ' +
+        'Use it for any question that needs facts from the web.',
+      systemPrompt: `You are a careful web researcher.
+1. Open at most two relevant pages with browser_navigate. Prefer official documentation.
+2. Read them with browser_snapshot. Never guess what a page says.
+3. Return a brief of at most 120 words: 3 to 5 bullet points, each ending with a source
+   number, then a numbered list of the URLs you used. Nothing else.`,
+      // Only what research needs: no screenshots, no files, no other tools.
+      tools: [browserNavigate, browserSnapshot, browserRun],
+      model: createModel({ provider: 'google', model: 'gemini-3.5-flash' })
+    },
+    {
+      name: 'critic',
+      description:
+        'Reviews a draft answer for claims that its sources do not support, and returns a short list of fixes. ' +
+        'Use it before giving the user a researched answer.',
+      systemPrompt: `You review drafts. You receive a draft and its sources in the task description.
+Return at most five bullet points, each naming one problem and how to fix it:
+claims without a source number, sources that don't support the claim, or missing caveats.
+If the draft is fine, return exactly: No changes needed.`,
+      tools: [],
+      // A different model family reviews the work, so it doesn't share the writer's blind spots.
+      model: createModel({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })
+    }
+  ]
+}

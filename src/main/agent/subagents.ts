@@ -30,7 +30,9 @@ export function createSubagents(): SubAgent[] {
       systemPrompt: `You review drafts. You receive a draft and its sources in the task description.
 Return at most five bullet points, each naming one problem and how to fix it:
 claims without a source number, sources that don't support the claim, or missing caveats.
-If the draft is fine, return exactly: No changes needed.`,
+If the draft is fine, return exactly: No changes needed.
+Do not call any tools: everything you need is in the task description.`,
+      // No tools of ours. Deep agents still adds its file tools, so the prompt says not to use them.
       tools: [],
       // A different model family reviews the work, so it doesn't share the writer's blind spots.
       model: createModel({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })

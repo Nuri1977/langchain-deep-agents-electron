@@ -17,7 +17,8 @@ export function createModel({ provider, model }: ModelChoice): BaseChatModel {
         modelProvider: 'openai',
         apiKey: process.env.NVIDIA_API_KEY,
         configuration: { baseURL: process.env.NVIDIA_BASE_URL ?? NVIDIA_BASE_URL },
-        temperature: 0.2
+        temperature: 0.2,
+        maxRetries: 6
       }
     })
   }
@@ -26,7 +27,10 @@ export function createModel({ provider, model }: ModelChoice): BaseChatModel {
       model,
       modelProvider: 'google',
       apiKey: process.env.GOOGLE_API_KEY,
-      temperature: 0.2
+      temperature: 0.2,
+      // Lesson 22: with three agents per question, Gemini's busy and rate-limit errors come
+      // more often. Retry them with backoff instead of failing the whole run.
+      maxRetries: 6
     }
   })
 }

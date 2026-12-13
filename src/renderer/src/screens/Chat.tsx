@@ -12,6 +12,7 @@ import { ToolCard } from '../components/ToolCard'
 import { BrowserPanel } from '../components/BrowserPanel'
 import { ContextMeter } from '../components/ContextMeter'
 import { TodoPanel } from '../components/TodoPanel'
+import { SubagentCard } from '../components/SubagentCard'
 import type { TodoItem } from '../../../shared/ipc'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
@@ -42,6 +43,8 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   const [panel, setPanel] = useState<'auto' | 'open' | 'closed'>('auto')
   const browsing = stream.toolCalls.some((call) => call.name.startsWith('browser_'))
   const showBrowser = panel === 'open' || (panel === 'auto' && browsing)
+  // Lesson 22: the subagents in this thread, keyed by the task call that started them.
+  const subagents = new Map([...stream.subagents.values()].map((s) => [s.id, s]))
 
   // Turn dropped or picked files into attachments. The main process reads the bytes.
   async function addFiles(files: FileList): Promise<void> {
@@ -154,9 +157,18 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
                       {/* The live cards for the tool calls in this message. */}
                       {stream.toolCalls
                         .filter((call) => msg.tool_calls?.some((c) => c.id === call.callId))
-                        .map((call) => (
-                          <ToolCard key={call.callId} call={call} />
-                        ))}
+                        .map((call) =>
+                          // Lesson 22: a task call that started a subagent gets a subagent card.
+                          subagents.has(call.callId) ? (
+                            <SubagentCard
+                              key={call.callId}
+                              stream={stream}
+                              subagent={subagents.get(call.callId)!}
+                            />
+                          ) : (
+                            <ToolCard key={call.callId} call={call} />
+                          )
+                        )}
                       {msg.text && <MessageResponse>{msg.text}</MessageResponse>}
                     </MessageContent>
                   </Message>

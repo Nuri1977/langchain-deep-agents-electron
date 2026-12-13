@@ -19,7 +19,8 @@ export function createSubagents(): SubAgent[] {
    number, then a numbered list of the URLs you used. Nothing else.`,
       // Only what research needs: no screenshots, no files, no other tools.
       tools: [browserNavigate, browserSnapshot, browserRun],
-      model: createModel({ provider: 'google', model: 'gemini-3.5-flash' })
+      // Flash Lite: research means many quick calls, and the free tier allows more per minute.
+      model: createModel({ provider: 'google', model: 'gemini-3.5-flash-lite' })
     },
     {
       name: 'critic',

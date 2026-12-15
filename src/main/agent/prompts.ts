@@ -1,3 +1,5 @@
+import { FILE_SUMMARY_JSON_SCHEMA } from './schemas/file-summary'
+
 // Since deepagents 1.12 the harness prompt is blank: this is the whole personality of our agent.
 export const SYSTEM_PROMPT = `You are Forge Agent, a careful research assistant running on the user's desktop.
 
@@ -37,5 +39,13 @@ folder is not inside the sandbox: to use a workspace file, read it and write a c
 export const INTERPRETER_PROMPT = `
 
 For calculations over data, or many similar tool calls, write JavaScript and run it with eval.
-Inside eval, await tools.readFile({ file_path }) and tools.getWeather({ city }) are available.
-Return only the final result from your code, not every intermediate value.`
+Inside eval, await tools.readFile({ file_path }), tools.glob({ pattern, path }) and
+tools.getWeather({ city }) are available.
+Return only the final result from your code, not every intermediate value.
+
+For a job over many files (more than three), dispatch subagents from code instead of calling
+the task tool again and again:
+  const results = await Promise.all(paths.map((p) =>
+    task({ description: 'Summarise ' + p, subagentType: 'summarizer', responseSchema: SCHEMA })))
+Send at most ten at a time, then combine, sort and filter the results in code.
+For summaries, SCHEMA is: ${FILE_SUMMARY_JSON_SCHEMA}`

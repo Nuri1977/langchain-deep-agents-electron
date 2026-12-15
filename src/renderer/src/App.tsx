@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ModelPicker } from './components/ModelPicker'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ThreadSidebar } from './components/ThreadSidebar'
@@ -55,6 +55,16 @@ export default function App(): React.JSX.Element {
     remember(id)
     setChatKey((k) => k + 1)
   }
+
+  // Lesson 24: a click on a finished job's notification opens the thread that started it.
+  useEffect(
+    () =>
+      window.forge.jobs.onOpenThread((id) => {
+        setScreen('Chat')
+        select(id)
+      }),
+    []
+  )
 
   return (
     <div className="flex h-full flex-col">

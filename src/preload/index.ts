@@ -155,6 +155,18 @@ const forge = {
     setEnabled: (name: string, enabled: boolean): Promise<McpServerStatus[]> =>
       ipcRenderer.invoke(IPC.mcpSetEnabled, name, enabled)
   },
+  // Lesson 24: background jobs on the local Agent Server.
+  jobs: {
+    cancel: (threadId: string, runId: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.jobsCancel, threadId, runId),
+    notify: (title: string, body: string, threadId: string): void =>
+      ipcRenderer.send(IPC.jobsNotify, title, body, threadId),
+    onOpenThread: (listener: (threadId: string) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, threadId: string): void => listener(threadId)
+      ipcRenderer.on(IPC.jobsOpenThread, handler)
+      return () => ipcRenderer.removeListener(IPC.jobsOpenThread, handler)
+    }
+  },
   model: {
     get: (): Promise<ModelChoice> => ipcRenderer.invoke(IPC.getModel),
     set: (choice: ModelChoice): Promise<ModelChoice> => ipcRenderer.invoke(IPC.setModel, choice)

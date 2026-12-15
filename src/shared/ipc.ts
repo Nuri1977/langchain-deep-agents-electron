@@ -49,7 +49,10 @@ export const IPC = {
   compactGet: 'compact:get',
   compactSet: 'compact:set',
   profileGet: 'profile:get',
-  progressSet: 'progress:set'
+  progressSet: 'progress:set',
+  jobsCancel: 'jobs:cancel',
+  jobsNotify: 'jobs:notify',
+  jobsOpenThread: 'jobs:open-thread'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -242,4 +245,16 @@ export interface ProfileInfo {
 export interface TodoItem {
   content: string
   status: 'pending' | 'in_progress' | 'completed'
+}
+
+// Lesson 24: one background job, as deep agents keeps it in the asyncTasks channel.
+export interface AsyncJob {
+  taskId: string
+  agentName: string
+  threadId: string
+  runId: string
+  status: 'pending' | 'running' | 'waiting' | 'success' | 'error' | 'cancelled' | 'timeout' | 'interrupted'
+  createdAt: string
+  description?: string
+  updatedAt?: string
 }

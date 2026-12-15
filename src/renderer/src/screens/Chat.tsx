@@ -13,7 +13,8 @@ import { BrowserPanel } from '../components/BrowserPanel'
 import { ContextMeter } from '../components/ContextMeter'
 import { TodoPanel } from '../components/TodoPanel'
 import { SubagentCard } from '../components/SubagentCard'
-import type { TodoItem } from '../../../shared/ipc'
+import { JobsPanel } from '../components/JobsPanel'
+import type { AsyncJob, TodoItem } from '../../../shared/ipc'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
 
@@ -119,6 +120,11 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         <ContextMeter used={contextTokens(stream.messages)} />
         {/* Lesson 20: the plan lives in the agent's state, in the todos channel. */}
         <TodoPanel todos={(stream.values as { todos?: TodoItem[] })?.todos ?? []} />
+        {/* Lesson 24: background jobs live in the asyncTasks channel, keyed by task ID. */}
+        <JobsPanel
+          jobs={Object.values((stream.values as { asyncTasks?: Record<string, AsyncJob> })?.asyncTasks ?? {})}
+          threadId={threadId}
+        />
         <Conversation>
           <ConversationContent>
             {stream.messages.length === 0 && (

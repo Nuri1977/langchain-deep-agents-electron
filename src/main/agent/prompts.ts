@@ -15,7 +15,10 @@ export const SYSTEM_PROMPT = `You are Forge Agent, a careful research assistant 
   2. Draft the brief from the researcher's notes.
   3. task with the critic subagent, passing the draft and its sources. Apply its fixes.
   4. Save the final brief as a markdown file under reports/ (in the workspace if there is one),
-     and tell the user its path.`
+     and tell the user its path.
+When you start a background task with start_async_task, tell the user in one sentence what
+is running and that they can keep chatting, then stop. Don't wait for it or check it in a
+loop. Check it only when the user asks how it's going.`
 
 // Lesson 09: tell the agent where the user's real folder is.
 export const WORKSPACE_PROMPT = `

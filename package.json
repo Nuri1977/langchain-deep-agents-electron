@@ -56,6 +56,7 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@langchain/langgraph-cli": "1.10.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^24.19.2",

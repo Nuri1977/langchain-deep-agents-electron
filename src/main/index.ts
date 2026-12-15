@@ -20,6 +20,8 @@ import { registerRetrievalHandlers } from './retrieval'
 import { registerContextHandlers } from './context'
 import { registerForgeProfiles, registerProfileHandlers } from './agent/profiles'
 import { registerProgressHandlers } from './progress'
+import { registerJobHandlers } from './jobs'
+import { startGraphServer, stopGraphServer } from './graph-server'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -78,6 +80,7 @@ function registerIpc(): void {
   registerContextHandlers()
   registerProfileHandlers()
   registerProgressHandlers()
+  registerJobHandlers()
 }
 
 app.whenReady().then(() => {
@@ -93,6 +96,9 @@ app.whenReady().then(() => {
   void connectMcp().then(clearAgents)
   // Lesson 12: start the sandbox if it was on when the app closed.
   void startSandbox()
+  // Lesson 24: the local Agent Server for background jobs. Agents made after it's up
+  // get the background researcher.
+  void startGraphServer().then(clearAgents)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -105,6 +111,7 @@ app.on('before-quit', (event) => {
   if (closing) return
   closing = true
   event.preventDefault()
+  stopGraphServer()
   void Promise.all([closeMcp(), stopSandbox()]).finally(() => app.quit())
 })
 

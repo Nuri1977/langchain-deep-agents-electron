@@ -17,6 +17,7 @@ import { JobsPanel } from '../components/JobsPanel'
 import { ApprovalCard, type HitlRequest } from '../components/ApprovalCard'
 import type { AsyncJob, TodoItem } from '../../../shared/ipc'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
+import { useRunHealth } from '../lib/use-run-health'
 import type { Attachment } from '../../../shared/ipc'
 
 // A slash and a skill name, at the start or after a space: /weather-brief
@@ -47,6 +48,8 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   const showBrowser = panel === 'open' || (panel === 'auto' && browsing)
   // Lesson 22: the subagents in this thread, keyed by the task call that started them.
   const subagents = new Map([...stream.subagents.values()].map((s) => [s.id, s]))
+  // Lesson 27: offline, and why the last run failed.
+  const { online, runError, clearError } = useRunHealth(stream.threadId ?? threadId)
 
   // Turn dropped or picked files into attachments. The main process reads the bytes.
   async function addFiles(files: FileList): Promise<void> {
@@ -65,6 +68,7 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
 
   function send(): void {
     if ((!text.trim() && attachments.length === 0) || stream.isLoading) return
+    clearError()
     // With attachments, the message is a list of standard content blocks:
     // one text block, then one image or file block per attachment.
     const content = attachments.length
@@ -204,6 +208,18 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
+
+        {/* Lesson 27: say it when the network is gone, or a run failed after its retries. */}
+        {!online && (
+          <div className="mt-3 rounded-md border border-border bg-muted px-3 py-2 text-sm">
+            You're offline. Messages will fail until the connection is back.
+          </div>
+        )}
+        {runError && (
+          <div className="mt-3 rounded-md border border-destructive px-3 py-2 text-sm text-destructive">
+            The run stopped: {runError}
+          </div>
+        )}
 
         {attachments.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">

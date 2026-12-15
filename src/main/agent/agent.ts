@@ -9,6 +9,7 @@ import {
 } from 'deepagents'
 import { piiMiddleware, toolCallLimitMiddleware, toolStrategy, todoListMiddleware } from 'langchain'
 import { createAuditMiddleware } from './middleware/audit'
+import { createFaultTolerance } from './middleware/fault-tolerance'
 import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
 import { mcpTools } from './mcp'
@@ -118,6 +119,8 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     todoListMiddleware(),
     // Lesson 26: a runaway loop of page visits stops at 15 per run.
     toolCallLimitMiddleware({ toolName: 'browser_navigate', runLimit: 15 }),
+    // Lesson 27: limits, fallback, refusals and retries, in that order.
+    ...createFaultTolerance(choice),
     ...(loadSettings().interpreter ? [createInterpreter()] : [])
   ]
   ourMiddleware = middleware.map((m) => m.name)

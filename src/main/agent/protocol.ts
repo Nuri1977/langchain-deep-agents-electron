@@ -79,6 +79,7 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
 
   void (async () => {
     let failed = false
+    let message = ''
     try {
       // v3 event streaming speaks the same protocol as the Agent Server.
       const run = await agent.streamEvents(input as never, { version: 'v3', ...config })
@@ -117,7 +118,11 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
       }
     } catch (err) {
       failed = !controller.signal.aborted
-      if (failed) console.error('[protocol] run failed', err)
+      if (failed) {
+        console.error('[protocol] run failed', err)
+        // Lesson 27: say why, so the window can show it instead of going quiet.
+        message = err instanceof Error ? err.message : String(err)
+      }
     } finally {
       if (running.get(threadId) === controller) running.delete(threadId)
       if (active.get(threadId) === live) active.delete(threadId)
@@ -132,7 +137,7 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
             params: {
               namespace: [],
               timestamp: Date.now(),
-              data: { event: failed ? 'failed' : 'interrupted' }
+              data: failed ? { event: 'failed', error: message } : { event: 'interrupted' }
             }
           }
         } satisfies ProtocolEnvelope)

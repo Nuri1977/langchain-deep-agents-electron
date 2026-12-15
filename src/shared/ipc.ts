@@ -288,7 +288,7 @@ export interface TracingStatus {
 
 // Lesson 30: the keys the app knows about, and whether each one is set.
 // The value itself never crosses into the window.
-export type KeyName = 'GOOGLE_API_KEY' | 'NVIDIA_API_KEY' | 'LANGSMITH_API_KEY'
+export type KeyName = 'GOOGLE_API_KEY' | 'NVIDIA_API_KEY' | 'LANGSMITH_API_KEY' | 'TAVILY_API_KEY'
 export interface KeyStatus {
   name: KeyName
   set: boolean

@@ -5,7 +5,8 @@ import { Button } from '../components/ui/button'
 const LABEL: Record<KeyName, string> = {
   GOOGLE_API_KEY: 'Gemini',
   NVIDIA_API_KEY: 'NVIDIA',
-  LANGSMITH_API_KEY: 'LangSmith (optional, for tracing)'
+  LANGSMITH_API_KEY: 'LangSmith (optional, for tracing)',
+  TAVILY_API_KEY: 'Tavily (optional, web search for research)'
 }
 
 // Lesson 30: where a packaged app gets its keys. Each key is encrypted by the operating

@@ -1,6 +1,7 @@
 import type { AsyncSubAgent, SubAgent } from 'deepagents'
 import { browserNavigate, browserRun, browserSnapshot } from './tools/browser'
 import { createModel } from './models'
+import { webSearchTools } from './tools/web-search'
 
 // Lesson 21: two helpers the main agent can hand work to with the task tool.
 // Each one starts with a fresh context and returns only its final answer.
@@ -18,7 +19,8 @@ export function createSubagents(): SubAgent[] {
 3. Return a brief of at most 120 words: 3 to 5 bullet points, each ending with a source
    number, then a numbered list of the URLs you used. Nothing else.`,
       // Only what research needs: no screenshots, no files, no other tools.
-      tools: [browserNavigate, browserSnapshot, browserRun],
+      // Lesson 32: plus a web search, when a Tavily key is set.
+      tools: [browserNavigate, browserSnapshot, browserRun, ...webSearchTools()],
       // Flash Lite: research means many quick calls, and the free tier allows more per minute.
       model: createModel({ provider: 'google', model: 'gemini-3.5-flash-lite' })
     },

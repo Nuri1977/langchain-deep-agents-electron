@@ -36,6 +36,8 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
   // With a thread ID, useStream loads that thread, and rejoins a running run.
   const stream = useStream({ transport, threadId, onThreadId })
   const [text, setText] = useState('')
+  // Lesson 32: Research mode pins the deep-research skill to every message.
+  const [research, setResearch] = useState(false)
   const [stopped, setStopped] = useState('') // partial answer kept on screen after Stop
   // Lesson 11: files waiting to be sent, and whether a drag is over the window.
   const [attachments, setAttachments] = useState<Attachment[]>([])
@@ -86,6 +88,7 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
     // Lesson 15: /skill-name pins that skill. skillsMetadata: null re-reads the skill
     // folders, so skills you add or edit show up on the next message.
     const pinnedSkills = [...text.matchAll(SKILL_REFERENCE)].map((m) => m[1])
+    if (research && !pinnedSkills.includes('deep-research')) pinnedSkills.push('deep-research')
     stream.submit({
       messages: [{ type: 'human', content, ...metadata }],
       pinnedSkills,
@@ -277,10 +280,19 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
           >
             Browser
           </button>
+          {/* Lesson 32: deep research, in rounds, with a report saved under reports/. */}
+          <button
+            type="button"
+            onClick={() => setResearch((r) => !r)}
+            className={`rounded-lg px-3 py-2 text-sm ${research ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+            title="Pin the deep-research skill: plan, research in up to 3 rounds, review, save a report"
+          >
+            Research
+          </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Message Forge Agent…"
+            placeholder={research ? 'What should I research in depth?' : 'Message Forge Agent…'}
             className="flex-1 bg-transparent px-2 outline-none"
           />
           {stream.isLoading ? (

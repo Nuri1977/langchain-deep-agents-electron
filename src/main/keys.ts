@@ -7,7 +7,7 @@ import { IPC, type KeyName, type KeyStatus } from '../shared/ipc'
 // (Keychain on macOS, DPAPI on Windows, the secret service on Linux).
 // The window can set a key, clear it and ask whether it's set. It can never read one back.
 
-export const KEY_NAMES: KeyName[] = ['GOOGLE_API_KEY', 'NVIDIA_API_KEY', 'LANGSMITH_API_KEY']
+export const KEY_NAMES: KeyName[] = ['GOOGLE_API_KEY', 'NVIDIA_API_KEY', 'LANGSMITH_API_KEY', 'TAVILY_API_KEY']
 const vaultFile = (): string => join(app.getPath('userData'), 'keys.json')
 
 function readVault(): Partial<Record<KeyName, string>> {
@@ -47,6 +47,8 @@ async function testKey(name: KeyName): Promise<{ ok: boolean; message: string }>
       res = await fetch('https://integrate.api.nvidia.com/v1/models', {
         headers: { authorization: `Bearer ${key}` }
       })
+    } else if (name === 'TAVILY_API_KEY') {
+      res = await fetch('https://api.tavily.com/usage', { headers: { authorization: `Bearer ${key}` } })
     } else {
       res = await fetch('https://api.smith.langchain.com/api/v1/sessions?limit=1', {
         headers: { 'x-api-key': key }

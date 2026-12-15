@@ -54,7 +54,9 @@ export const IPC = {
   jobsNotify: 'jobs:notify',
   jobsOpenThread: 'jobs:open-thread',
   middlewareList: 'middleware:list',
-  auditRead: 'audit:read'
+  auditRead: 'audit:read',
+  tracingGet: 'tracing:get',
+  tracingSet: 'tracing:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -269,4 +271,10 @@ export interface AuditEntry {
   ms: number
   ok: boolean
   error?: string
+}
+
+// Lesson 29: LangSmith tracing. On only when the user chose it and a key is set.
+export interface TracingStatus {
+  enabled: boolean
+  hasKey: boolean
 }

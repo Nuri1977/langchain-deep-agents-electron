@@ -7,7 +7,7 @@ import { createModel } from '../src/main/agent/models'
 // app, so it can't use Electron: no browser panel. It reads pages with a plain fetch.
 // Keys come from the environment the app passes to the server, never from a file here.
 
-const fetchPage = tool(
+export const fetchPage = tool(
   async ({ url }) => {
     const res = await fetch(url, { headers: { 'user-agent': 'ForgeAgent/0.1 (research)' } })
     if (!res.ok) return `Could not open ${url}: HTTP ${res.status}`

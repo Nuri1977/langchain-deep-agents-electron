@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { AuditEntry } from '../../../shared/ipc'
+import type { AuditEntry, TracingStatus } from '../../../shared/ipc'
 
 // Lesson 26: the middleware stack, outermost first, and the last 50 lines of the audit log.
 export function Middleware(): React.JSX.Element {
   const [names, setNames] = useState<string[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [tracing, setTracing] = useState<TracingStatus | null>(null) // Lesson 29
 
   useEffect(() => {
     void window.forge.middleware.list().then(setNames)
+    void window.forge.tracing.get().then(setTracing)
     const load = (): void => void window.forge.middleware.audit().then(setAudit)
     load()
     // The log grows while the agent works; a light refresh keeps the screen current.
@@ -31,6 +33,23 @@ export function Middleware(): React.JSX.Element {
             </li>
           ))}
         </ol>
+      </section>
+      {/* Lesson 29: traces go to LangSmith only when you turn this on. */}
+      <section className="rounded-lg border border-border p-4 text-sm">
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            disabled={!tracing?.hasKey}
+            checked={tracing?.enabled ?? false}
+            onChange={(e) => void window.forge.tracing.set(e.target.checked).then(setTracing)}
+          />
+          <span className="font-medium">Send traces to LangSmith</span>
+        </label>
+        <p className="mt-1 text-muted-foreground">
+          {tracing?.hasKey
+            ? 'Each run is recorded in your LangSmith project, with its messages and tool calls.'
+            : 'Set LANGSMITH_API_KEY in .env.local to turn this on.'}
+        </p>
       </section>
       <section>
         <h3 className="mb-2 font-medium">Audit log</h3>

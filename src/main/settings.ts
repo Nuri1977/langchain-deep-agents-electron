@@ -12,6 +12,7 @@ export interface Settings {
   sandbox: boolean // Lesson 12: run the agent's code in a Docker sandbox
   interpreter: boolean // Lesson 14: let the agent compose tools with JavaScript
   compactAt: number // Lesson 18: summarize the conversation past this many tokens
+  tracing: boolean // Lesson 29: send traces to LangSmith (off until the user turns it on)
 }
 
 const DEFAULTS: Settings = {
@@ -22,7 +23,8 @@ const DEFAULTS: Settings = {
   permissions: { protected: ['/workspace/.env', '/workspace/secrets/**'], readOnly: false },
   sandbox: false,
   interpreter: true,
-  compactAt: 170_000
+  compactAt: 170_000,
+  tracing: false
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

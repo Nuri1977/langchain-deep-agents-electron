@@ -11,6 +11,7 @@ import {
   type IndexStatus,
   type ProfileInfo,
   type AuditEntry,
+  type TracingStatus,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -160,6 +161,11 @@ const forge = {
   middleware: {
     list: (): Promise<string[]> => ipcRenderer.invoke(IPC.middlewareList),
     audit: (): Promise<AuditEntry[]> => ipcRenderer.invoke(IPC.auditRead)
+  },
+  // Lesson 29: LangSmith tracing, off by default.
+  tracing: {
+    get: (): Promise<TracingStatus> => ipcRenderer.invoke(IPC.tracingGet),
+    set: (enabled: boolean): Promise<TracingStatus> => ipcRenderer.invoke(IPC.tracingSet, enabled)
   },
   // Lesson 24: background jobs on the local Agent Server.
   jobs: {

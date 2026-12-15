@@ -8,7 +8,9 @@
     "graphs/**/*",
     "src/core/**/*",
     "acp/**/*",
-    "agui/**/*"
+    "agui/**/*",
+    "evals/**/*",
+    "ls.vitest.config.mts"
   ],
   "compilerOptions": {
     "composite": true,

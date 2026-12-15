@@ -21,6 +21,7 @@ import { registerContextHandlers } from './context'
 import { registerForgeProfiles, registerProfileHandlers } from './agent/profiles'
 import { registerProgressHandlers } from './progress'
 import { registerJobHandlers } from './jobs'
+import { applyTracing, registerTracingHandlers } from './tracing'
 import { startGraphServer, stopGraphServer } from './graph-server'
 
 function createWindow(): void {
@@ -81,10 +82,13 @@ function registerIpc(): void {
   registerProfileHandlers()
   registerProgressHandlers()
   registerJobHandlers()
+  registerTracingHandlers()
 }
 
 app.whenReady().then(() => {
   loadEnv()
+  // Lesson 29: tracing stays off unless the user turned it on.
+  applyTracing()
   electronApp.setAppUserModelId('dev.forge.agent')
   app.on('browser-window-created', (_, win) => optimizer.watchWindowShortcuts(win))
 

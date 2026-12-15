@@ -52,7 +52,9 @@ export const IPC = {
   progressSet: 'progress:set',
   jobsCancel: 'jobs:cancel',
   jobsNotify: 'jobs:notify',
-  jobsOpenThread: 'jobs:open-thread'
+  jobsOpenThread: 'jobs:open-thread',
+  middlewareList: 'middleware:list',
+  auditRead: 'audit:read'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -257,4 +259,14 @@ export interface AsyncJob {
   createdAt: string
   description?: string
   updatedAt?: string
+}
+
+// Lesson 26: one line of the audit log. It never holds a tool's arguments or result.
+export interface AuditEntry {
+  time: string
+  thread: string
+  tool: string
+  ms: number
+  ok: boolean
+  error?: string
 }

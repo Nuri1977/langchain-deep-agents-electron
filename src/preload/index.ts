@@ -10,6 +10,7 @@ import {
   type SkillInfo,
   type IndexStatus,
   type ProfileInfo,
+  type AuditEntry,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -154,6 +155,11 @@ const forge = {
     status: (): Promise<McpServerStatus[]> => ipcRenderer.invoke(IPC.mcpStatus),
     setEnabled: (name: string, enabled: boolean): Promise<McpServerStatus[]> =>
       ipcRenderer.invoke(IPC.mcpSetEnabled, name, enabled)
+  },
+  // Lesson 26: the middleware stack, and the audit log it writes.
+  middleware: {
+    list: (): Promise<string[]> => ipcRenderer.invoke(IPC.middlewareList),
+    audit: (): Promise<AuditEntry[]> => ipcRenderer.invoke(IPC.auditRead)
   },
   // Lesson 24: background jobs on the local Agent Server.
   jobs: {

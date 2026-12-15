@@ -7,7 +7,8 @@ import {
   type AnyBackendProtocol,
   type FilesystemPermission
 } from 'deepagents'
-import { toolStrategy, todoListMiddleware } from 'langchain'
+import { piiMiddleware, toolCallLimitMiddleware, toolStrategy, todoListMiddleware } from 'langchain'
+import { createAuditMiddleware } from './middleware/audit'
 import { z } from 'zod'
 import type { ModelChoice } from '../../shared/ipc'
 import { mcpTools } from './mcp'
@@ -96,10 +97,30 @@ function createPrompt(workspace: string | null): string {
   return prompt
 }
 
+// Lesson 26: the names of our middleware, in order, for the Middleware screen.
+let ourMiddleware: string[] = []
+export function middlewareNames(): string[] {
+  return ourMiddleware
+}
+
 export function createAgent(choice: ModelChoice, brief: boolean) {
   const { workspace } = loadSettings()
   // Lesson 17: one backend, shared with the search tool, so its files land in the same place.
   const backend = createBackend(workspace)
+  // Lesson 26: the order matters. The first middleware wraps all the others, so the audit
+  // log sees every tool call, and email addresses are hidden before compaction stores text.
+  const middleware = [
+    createAuditMiddleware(),
+    // Lesson 26: email addresses never reach the model, not even in tool results.
+    piiMiddleware('email', { strategy: 'redact', applyToToolResults: true }),
+    createCompaction(backend),
+    // Lesson 20: planning. Adds write_todos and a todos channel in the agent's state.
+    todoListMiddleware(),
+    // Lesson 26: a runaway loop of page visits stops at 15 per run.
+    toolCallLimitMiddleware({ toolName: 'browser_navigate', runLimit: 15 }),
+    ...(loadSettings().interpreter ? [createInterpreter()] : [])
+  ]
+  ourMiddleware = middleware.map((m) => m.name)
   return createDeepAgent({
     model: createModel(choice),
     systemPrompt: createPrompt(workspace),
@@ -110,12 +131,7 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     tools: [getWeather, createSearchDocuments(backend), ...browserTools, ...mcpTools()],
     // Lesson 14: an eval tool, for work that's better done in code.
     // Lesson 18: and summarization with our own trigger.
-    middleware: [
-      createCompaction(backend),
-      // Lesson 20: planning. Adds write_todos and a todos channel in the agent's state.
-      todoListMiddleware(),
-      ...(loadSettings().interpreter ? [createInterpreter()] : [])
-    ],
+    middleware,
     // Lesson 21: helpers for the task tool. The general-purpose subagent is added for us.
     // Lesson 24: plus one that runs in the background, on the local Agent Server.
     subagents: [...createSubagents(), ...createAsyncSubagents(graphServerUrl())],

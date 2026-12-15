@@ -7,7 +7,8 @@ import {
   type ModelChoice
 } from '../../shared/ipc'
 import { loadSettings, saveSettings } from '../settings'
-import { createAgent, type ForgeAgent } from './agent'
+import { createAgent, middlewareNames, type ForgeAgent } from './agent'
+import { readAudit } from './middleware/audit'
 import { connectMcp, mcpStatus } from './mcp'
 import { textOf } from './messages'
 
@@ -27,6 +28,13 @@ export function agentFor(choice: ModelChoice, brief: boolean): ForgeAgent {
 
 export function registerAgentHandlers(): void {
   ipcMain.handle(IPC.getModel, () => loadSettings().model)
+
+  // Lesson 26: the Middleware screen. Build the agent once so the list is current.
+  ipcMain.handle(IPC.middlewareList, () => {
+    agentFor(loadSettings().model, false)
+    return middlewareNames()
+  })
+  ipcMain.handle(IPC.auditRead, () => readAudit(50))
   ipcMain.handle(IPC.setModel, (_event, model: ModelChoice) => saveSettings({ model }).model)
 
   // Lesson 08: the MCP screen.

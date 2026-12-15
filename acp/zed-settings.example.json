@@ -1,0 +1,12 @@
+{
+  "agent_servers": {
+    "Forge Agent": {
+      "command": "pnpm",
+      "args": ["--silent", "--dir", "/path/to/langchain-deep-agents-electron", "acp"],
+      "env": {
+        "GOOGLE_API_KEY": "set this in your shell, not in this file",
+        "FORGE_ACP_LOG": "/tmp/forge-acp.log"
+      }
+    }
+  }
+}

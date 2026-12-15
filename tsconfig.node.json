@@ -5,7 +5,10 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
-    "graphs/**/*"
+    "graphs/**/*",
+    "src/core/**/*",
+    "acp/**/*",
+    "agui/**/*"
   ],
   "compilerOptions": {
     "composite": true,

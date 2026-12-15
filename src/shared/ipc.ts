@@ -61,7 +61,9 @@ export const IPC = {
   keysSet: 'keys:set',
   keysClear: 'keys:clear',
   keysTest: 'keys:test',
-  threadsPaused: 'threads:paused'
+  threadsPaused: 'threads:paused',
+  updateState: 'update:state',
+  updateInstall: 'update:install'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -290,4 +292,10 @@ export type KeyName = 'GOOGLE_API_KEY' | 'NVIDIA_API_KEY' | 'LANGSMITH_API_KEY'
 export interface KeyStatus {
   name: KeyName
   set: boolean
+}
+
+// Lesson 31: where an update stands.
+export interface UpdateState {
+  state: 'downloading' | 'ready'
+  version: string
 }

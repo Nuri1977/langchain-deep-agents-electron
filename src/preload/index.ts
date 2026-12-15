@@ -14,6 +14,7 @@ import {
   type TracingStatus,
   type KeyName,
   type KeyStatus,
+  type UpdateState,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -165,6 +166,15 @@ const forge = {
   middleware: {
     list: (): Promise<string[]> => ipcRenderer.invoke(IPC.middlewareList),
     audit: (): Promise<AuditEntry[]> => ipcRenderer.invoke(IPC.auditRead)
+  },
+  // Lesson 31: app updates.
+  updates: {
+    onState: (listener: (state: UpdateState) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, state: UpdateState): void => listener(state)
+      ipcRenderer.on(IPC.updateState, handler)
+      return () => ipcRenderer.removeListener(IPC.updateState, handler)
+    },
+    install: (): void => ipcRenderer.send(IPC.updateInstall)
   },
   // Lesson 30: API keys. Set, clear, test: never read.
   keys: {

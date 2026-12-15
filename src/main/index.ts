@@ -24,6 +24,7 @@ import { registerJobHandlers } from './jobs'
 import { applyTracing, registerTracingHandlers } from './tracing'
 import { loadKeys, registerKeyHandlers } from './keys'
 import { hardenSessions } from './hardening'
+import { startUpdater } from './updater'
 import { startGraphServer, stopGraphServer } from './graph-server'
 
 function createWindow(): void {
@@ -95,6 +96,8 @@ app.whenReady().then(() => {
   hardenSessions()
   // Lesson 29: tracing stays off unless the user turned it on.
   applyTracing()
+  // Lesson 31: the same ID as appId in electron-builder.yml, so Windows groups
+  // notifications and the taskbar icon under the installed app.
   electronApp.setAppUserModelId('dev.forge.agent')
   app.on('browser-window-created', (_, win) => optimizer.watchWindowShortcuts(win))
 
@@ -102,6 +105,8 @@ app.whenReady().then(() => {
   registerForgeProfiles()
   registerIpc()
   createWindow()
+  // Lesson 31: look for a newer release (packaged builds only).
+  startUpdater()
   // Connect MCP servers in the background; agents pick the tools up when ready.
   void connectMcp().then(clearAgents)
   // Lesson 12: start the sandbox if it was on when the app closed.

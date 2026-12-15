@@ -1,5 +1,7 @@
-appId: com.electron.app
-productName: forge-agent
+# Lesson 31: the app's identity. appId must never change after the first release:
+# updates, the keychain entry and Windows notifications all hang on it.
+appId: dev.forge.agent
+productName: Forge Agent
 directories:
   buildResources: build
 files:
@@ -9,42 +11,58 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{evals,acp,agui,docs}/**'
+  - '!{ls.vitest.config.mts,langgraph.json}'
+# Native modules and WebAssembly can't load from inside app.asar: unpack them.
 asarUnpack:
   - resources/**
+  - '**/node_modules/better-sqlite3/**'
+  - '**/node_modules/@jitl/quickjs-ng-wasmfile-release-asyncify/**'
 # Lesson 15: built-in skills, copied next to the app as plain files.
 extraResources:
   - from: resources/skills
     to: skills
 win:
   executableName: forge-agent
+  target:
+    - nsis
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
+  target:
+    - dmg
+    - zip # electron-updater installs updates on macOS from the zip
+  category: public.app-category.developer-tools
+  hardenedRuntime: true
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
+    - NSDocumentsFolderUsageDescription: Forge Agent reads the workspace folder you choose.
+    - NSDownloadsFolderUsageDescription: Forge Agent reads the workspace folder you choose.
+  # Notarization runs when APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID are set
+  # in the build environment (CI secrets). Without them the build is signed only.
+  notarize: true
 dmg:
   artifactName: ${name}-${version}.${ext}
 linux:
   target:
-    - AppImage
-    - snap
+    - AppImage # the one Linux format electron-updater can update
     - deb
-  maintainer: electronjs.org
-  category: Utility
+  maintainer: Nuri Lacka
+  category: Development
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+# Lesson 31: releases on GitHub. `pnpm release` builds, then uploads the installers and
+# the update metadata to a draft release; publishing the draft makes it live for updates.
+# Needs GH_TOKEN in the environment, never in this file.
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: Nuri1977
+  repo: langchain-deep-agents-electron
+  releaseType: draft
 # Lesson 30: Electron fuses, switched at build time. A packaged Forge Agent can't be run as
 # plain Node, ignores NODE_OPTIONS and --inspect, and only loads the code inside its own,
 # integrity-checked app.asar.

@@ -22,7 +22,8 @@
     "acp": "tsx acp/server.ts",
     "agui": "tsx agui/log.ts",
     "graph-server": "langgraphjs dev --host 127.0.0.1 --port 2024 --no-browser",
-    "eval": "vitest run --config ls.vitest.config.mts"
+    "eval": "vitest run --config ls.vitest.config.mts",
+    "release": "pnpm build && electron-builder --publish always"
   },
   "dependencies": {
     "@ag-ui/langgraph": "0.0.49",
@@ -47,6 +48,7 @@
     "dedent": "^1.7.2",
     "deepagents": "1.17.1",
     "deepagents-acp": "0.1.47",
+    "electron-updater": "6.8.11",
     "json-schema-to-typescript": "^16.0.0",
     "langchain": "1.6.8",
     "lucide-react": "1.85.0",

@@ -13,6 +13,7 @@ import { Mcp } from './screens/Mcp'
 import { Playground } from './screens/Playground'
 import { Middleware } from './screens/Middleware'
 import { Keys } from './screens/Keys'
+import { UpdateBanner } from './components/UpdateBanner'
 
 const SCREENS = [
   'Chat',
@@ -72,6 +73,7 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
+      <UpdateBanner />
       <header className="flex h-14 items-center justify-between border-b border-border bg-card px-5">
         <div className="flex items-center gap-3">
           <div className="size-3 rounded-full bg-primary" />

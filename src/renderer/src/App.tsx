@@ -12,6 +12,7 @@ import { Memory } from './screens/Memory'
 import { Mcp } from './screens/Mcp'
 import { Playground } from './screens/Playground'
 import { Middleware } from './screens/Middleware'
+import { Keys } from './screens/Keys'
 
 const SCREENS = [
   'Chat',
@@ -22,6 +23,7 @@ const SCREENS = [
   'Sandbox',
   'MCP',
   'Middleware',
+  'Keys',
   'Playground'
 ] as const
 const LAST_THREAD = 'forge:last-thread'
@@ -110,6 +112,8 @@ export default function App(): React.JSX.Element {
         <Mcp />
       ) : screen === 'Middleware' ? (
         <Middleware />
+      ) : screen === 'Keys' ? (
+        <Keys />
       ) : (
         <Playground />
       )}

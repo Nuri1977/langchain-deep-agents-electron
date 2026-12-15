@@ -45,3 +45,13 @@ npmRebuild: false
 publish:
   provider: generic
   url: https://example.com/auto-updates
+# Lesson 30: Electron fuses, switched at build time. A packaged Forge Agent can't be run as
+# plain Node, ignores NODE_OPTIONS and --inspect, and only loads the code inside its own,
+# integrity-checked app.asar.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true

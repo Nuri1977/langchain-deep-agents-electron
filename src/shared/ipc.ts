@@ -56,7 +56,12 @@ export const IPC = {
   middlewareList: 'middleware:list',
   auditRead: 'audit:read',
   tracingGet: 'tracing:get',
-  tracingSet: 'tracing:set'
+  tracingSet: 'tracing:set',
+  keysStatus: 'keys:status',
+  keysSet: 'keys:set',
+  keysClear: 'keys:clear',
+  keysTest: 'keys:test',
+  threadsPaused: 'threads:paused'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -277,4 +282,12 @@ export interface AuditEntry {
 export interface TracingStatus {
   enabled: boolean
   hasKey: boolean
+}
+
+// Lesson 30: the keys the app knows about, and whether each one is set.
+// The value itself never crosses into the window.
+export type KeyName = 'GOOGLE_API_KEY' | 'NVIDIA_API_KEY' | 'LANGSMITH_API_KEY'
+export interface KeyStatus {
+  name: KeyName
+  set: boolean
 }

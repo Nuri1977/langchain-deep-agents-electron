@@ -22,6 +22,8 @@ import { registerForgeProfiles, registerProfileHandlers } from './agent/profiles
 import { registerProgressHandlers } from './progress'
 import { registerJobHandlers } from './jobs'
 import { applyTracing, registerTracingHandlers } from './tracing'
+import { loadKeys, registerKeyHandlers } from './keys'
+import { hardenSessions } from './hardening'
 import { startGraphServer, stopGraphServer } from './graph-server'
 
 function createWindow(): void {
@@ -83,10 +85,14 @@ function registerIpc(): void {
   registerProgressHandlers()
   registerJobHandlers()
   registerTracingHandlers()
+  registerKeyHandlers(clearAgents)
 }
 
 app.whenReady().then(() => {
   loadEnv()
+  // Lesson 30: keys saved on the Keys screen, decrypted into the main process only.
+  loadKeys()
+  hardenSessions()
   // Lesson 29: tracing stays off unless the user turned it on.
   applyTracing()
   electronApp.setAppUserModelId('dev.forge.agent')

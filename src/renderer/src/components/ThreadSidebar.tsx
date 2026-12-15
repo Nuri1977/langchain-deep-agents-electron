@@ -9,10 +9,15 @@ interface ThreadSidebarProps {
 export function ThreadSidebar({ selected, onSelect }: ThreadSidebarProps): React.JSX.Element {
   const [threads, setThreads] = useState<ThreadInfo[]>([])
   const [editing, setEditing] = useState<string | null>(null)
+  // Lesson 30: threads that paused for an approval, even before a restart.
+  const [paused, setPaused] = useState<Set<string>>(new Set())
 
   // Load the list, and reload it whenever the main process says it changed.
   useEffect(() => {
-    const load = (): void => void window.forge.threads.list().then(setThreads)
+    const load = (): void => {
+      void window.forge.threads.list().then(setThreads)
+      void window.forge.threads.paused().then((ids) => setPaused(new Set(ids)))
+    }
     load()
     return window.forge.threads.onChange(load)
   }, [])
@@ -55,6 +60,9 @@ export function ThreadSidebar({ selected, onSelect }: ThreadSidebarProps): React
               className="min-w-0 flex-1 truncate text-left"
               title="Double-click to rename"
             >
+              {paused.has(thread.id) && (
+                <span className="mr-1.5 inline-block size-2 rounded-full bg-primary" title="Waiting for your approval" />
+              )}
               {thread.title}
             </button>
           )}

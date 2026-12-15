@@ -12,6 +12,8 @@ import {
   type ProfileInfo,
   type AuditEntry,
   type TracingStatus,
+  type KeyName,
+  type KeyStatus,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -46,6 +48,8 @@ const forge = {
     rename: (id: string, title: string): Promise<void> =>
       ipcRenderer.invoke(IPC.threadsRename, id, title),
     remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.threadsDelete, id),
+    // Lesson 30: threads whose run is paused, waiting for an approval.
+    paused: (): Promise<string[]> => ipcRenderer.invoke(IPC.threadsPaused),
     onChange: (listener: () => void): (() => void) => {
       const handler = (): void => listener()
       ipcRenderer.on(IPC.threadsChanged, handler)
@@ -161,6 +165,15 @@ const forge = {
   middleware: {
     list: (): Promise<string[]> => ipcRenderer.invoke(IPC.middlewareList),
     audit: (): Promise<AuditEntry[]> => ipcRenderer.invoke(IPC.auditRead)
+  },
+  // Lesson 30: API keys. Set, clear, test: never read.
+  keys: {
+    status: (): Promise<KeyStatus[]> => ipcRenderer.invoke(IPC.keysStatus),
+    set: (name: KeyName, value: string): Promise<KeyStatus[]> =>
+      ipcRenderer.invoke(IPC.keysSet, name, value),
+    clear: (name: KeyName): Promise<KeyStatus[]> => ipcRenderer.invoke(IPC.keysClear, name),
+    test: (name: KeyName): Promise<{ ok: boolean; message: string }> =>
+      ipcRenderer.invoke(IPC.keysTest, name)
   },
   // Lesson 29: LangSmith tracing, off by default.
   tracing: {

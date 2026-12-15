@@ -12,9 +12,11 @@ import { createModel } from '../models'
 // Lesson 27: which errors are worth another try. Rate limits, busy servers and a dropped
 // connection usually pass. A bad request or a wrong key fails the same way every time.
 export function isRetryable(error: Error): boolean {
-  const status = (error as { status?: number; response?: { status?: number } }).status ??
+  const status =
+    (error as { status?: number; response?: { status?: number } }).status ??
     (error as { response?: { status?: number } }).response?.status
-  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) return true
+  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504)
+    return true
   if (typeof status === 'number' && status >= 400 && status < 500) return false
   return /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND|network|socket hang up/i.test(error.message)
 }

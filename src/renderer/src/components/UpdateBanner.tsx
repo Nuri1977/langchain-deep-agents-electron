@@ -14,7 +14,10 @@ export function UpdateBanner(): React.JSX.Element | null {
       ) : (
         <>
           <span>Forge Agent {update.version} is ready.</span>
-          <button className="font-medium text-primary" onClick={() => window.forge.updates.install()}>
+          <button
+            className="font-medium text-primary"
+            onClick={() => window.forge.updates.install()}
+          >
             Restart to update
           </button>
         </>

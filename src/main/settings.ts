@@ -13,6 +13,8 @@ export interface Settings {
   interpreter: boolean // Lesson 14: let the agent compose tools with JavaScript
   compactAt: number // Lesson 18: summarize the conversation past this many tokens
   tracing: boolean // Lesson 29: send traces to LangSmith (off until the user turns it on)
+  transport: 'local' | 'hosted' // Lesson 33: run the agent here, or on LangSmith
+  hostedUrl: string | null // Lesson 33: the deployment URL that mda deploy printed
 }
 
 const DEFAULTS: Settings = {
@@ -24,7 +26,9 @@ const DEFAULTS: Settings = {
   sandbox: false,
   interpreter: true,
   compactAt: 170_000,
-  tracing: false
+  tracing: false,
+  transport: 'local',
+  hostedUrl: null
 }
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 

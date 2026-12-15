@@ -11,7 +11,7 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-  - '!{evals,acp,agui,docs}/**'
+  - '!{evals,acp,agui,docs,mda}/**'
   - '!{ls.vitest.config.mts,langgraph.json}'
 # Native modules and WebAssembly can't load from inside app.asar: unpack them.
 asarUnpack:

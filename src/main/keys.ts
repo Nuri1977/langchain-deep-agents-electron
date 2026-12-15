@@ -7,7 +7,12 @@ import { IPC, type KeyName, type KeyStatus } from '../shared/ipc'
 // (Keychain on macOS, DPAPI on Windows, the secret service on Linux).
 // The window can set a key, clear it and ask whether it's set. It can never read one back.
 
-export const KEY_NAMES: KeyName[] = ['GOOGLE_API_KEY', 'NVIDIA_API_KEY', 'LANGSMITH_API_KEY', 'TAVILY_API_KEY']
+export const KEY_NAMES: KeyName[] = [
+  'GOOGLE_API_KEY',
+  'NVIDIA_API_KEY',
+  'LANGSMITH_API_KEY',
+  'TAVILY_API_KEY'
+]
 const vaultFile = (): string => join(app.getPath('userData'), 'keys.json')
 
 function readVault(): Partial<Record<KeyName, string>> {
@@ -48,7 +53,9 @@ async function testKey(name: KeyName): Promise<{ ok: boolean; message: string }>
         headers: { authorization: `Bearer ${key}` }
       })
     } else if (name === 'TAVILY_API_KEY') {
-      res = await fetch('https://api.tavily.com/usage', { headers: { authorization: `Bearer ${key}` } })
+      res = await fetch('https://api.tavily.com/usage', {
+        headers: { authorization: `Bearer ${key}` }
+      })
     } else {
       res = await fetch('https://api.smith.langchain.com/api/v1/sessions?limit=1', {
         headers: { 'x-api-key': key }
@@ -56,7 +63,10 @@ async function testKey(name: KeyName): Promise<{ ok: boolean; message: string }>
     }
     return res.ok
       ? { ok: true, message: 'Works' }
-      : { ok: false, message: res.status === 401 || res.status === 403 ? 'Rejected' : `HTTP ${res.status}` }
+      : {
+          ok: false,
+          message: res.status === 401 || res.status === 403 ? 'Rejected' : `HTTP ${res.status}`
+        }
   } catch {
     return { ok: false, message: 'No connection' }
   }
@@ -66,7 +76,8 @@ export function registerKeyHandlers(onChange: () => void): void {
   ipcMain.handle(IPC.keysStatus, () => status())
   ipcMain.handle(IPC.keysSet, (_event, name: KeyName, value: string) => {
     if (!KEY_NAMES.includes(name)) throw new Error('Unknown key')
-    if (!safeStorage.isEncryptionAvailable()) throw new Error('This system has no keychain to protect the key.')
+    if (!safeStorage.isEncryptionAvailable())
+      throw new Error('This system has no keychain to protect the key.')
     const vault = readVault()
     vault[name] = safeStorage.encryptString(value.trim()).toString('base64')
     writeFileSync(vaultFile(), JSON.stringify(vault), { mode: 0o600 })

@@ -104,6 +104,8 @@ export function middlewareNames(): string[] {
   return ourMiddleware
 }
 
+// The agent's type is long and inferred from its options; spelling it out adds nothing.
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function createAgent(choice: ModelChoice, brief: boolean) {
   const { workspace } = loadSettings()
   // Lesson 17: one backend, shared with the search tool, so its files land in the same place.

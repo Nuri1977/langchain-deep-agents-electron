@@ -22,8 +22,8 @@ export function Middleware(): React.JSX.Element {
       <h2 className="text-xl font-semibold">Middleware</h2>
       <section>
         <p className="mb-2 text-sm text-muted-foreground">
-          Every model call and tool call passes through these, in this order. Deep agents adds
-          its own (files, subagents, skills, memory) after ours.
+          Every model call and tool call passes through these, in this order. Deep agents adds its
+          own (files, subagents, skills, memory) after ours.
         </p>
         <ol className="space-y-1 text-sm">
           {names.map((name, i) => (

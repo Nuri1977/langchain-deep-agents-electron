@@ -68,6 +68,8 @@ export default function App(): React.JSX.Element {
         setScreen('Chat')
         select(id)
       }),
+    // Subscribe once; select only reads state setters, which never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
 

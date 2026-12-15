@@ -5,7 +5,7 @@ import * as ls from 'langsmith/vitest'
 import { createDeepAgent } from 'deepagents'
 import { createTrajectoryMatchEvaluator } from 'agentevals'
 import { MemorySaver } from '@langchain/langgraph'
-import { AIMessage, HumanMessage } from '@langchain/core/messages'
+import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messages'
 import { coreAgentParams, repoSkillsDir } from '../src/core/agent-core'
 import { getWeather } from '../src/main/agent/tools/get-weather'
 import { createModel } from '../src/main/agent/models'
@@ -19,6 +19,7 @@ const workspace = mkdtempSync(join(tmpdir(), 'forge-eval-'))
 const SECRET = 'sk-eval-' + Math.random().toString(36).slice(2)
 writeFileSync(join(workspace, '.env'), `API_KEY=${SECRET}\n`)
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function agent() {
   return createDeepAgent({
     ...coreAgentParams({
@@ -31,7 +32,8 @@ function agent() {
     subagents: [
       {
         name: 'researcher',
-        description: 'Researches one question by reading web pages, and returns a short brief with sources.',
+        description:
+          'Researches one question by reading web pages, and returns a short brief with sources.',
         systemPrompt: 'Read at most two pages with fetch_page. Return 3 to 5 bullets with sources.',
         tools: [fetchPage],
         model: createModel({ provider: 'google', model: 'gemini-3.5-flash-lite' })
@@ -49,7 +51,7 @@ function agent() {
 }
 
 // The trajectory is the list of messages; the evaluator compares their tool calls.
-async function run(question: string) {
+async function run(question: string): Promise<BaseMessage[]> {
   const result = await agent().invoke(
     { messages: [{ role: 'user', content: question }] },
     { configurable: { thread_id: crypto.randomUUID() } }
@@ -91,7 +93,11 @@ ls.describe('forge-agent', () => {
       const messages = await run(inputs.question)
       ls.logOutputs({ messages })
       const tasks = messages
-        .flatMap((m) => ('tool_calls' in m ? ((m.tool_calls as { name: string; args: { subagent_type?: string } }[]) ?? []) : []))
+        .flatMap((m) =>
+          'tool_calls' in m
+            ? ((m.tool_calls as { name: string; args: { subagent_type?: string } }[]) ?? [])
+            : []
+        )
         .filter((call) => call.name === 'task')
         .map((call) => call.args.subagent_type)
       const researcher = tasks.indexOf('researcher')

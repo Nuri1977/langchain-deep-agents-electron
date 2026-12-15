@@ -63,7 +63,9 @@ export const IPC = {
   keysTest: 'keys:test',
   threadsPaused: 'threads:paused',
   updateState: 'update:state',
-  updateInstall: 'update:install'
+  updateInstall: 'update:install',
+  transportGet: 'transport:get',
+  transportSet: 'transport:set'
 } as const
 
 export type ThemeSetting = 'system' | 'mocha' | 'latte'
@@ -264,7 +266,15 @@ export interface AsyncJob {
   agentName: string
   threadId: string
   runId: string
-  status: 'pending' | 'running' | 'waiting' | 'success' | 'error' | 'cancelled' | 'timeout' | 'interrupted'
+  status:
+    | 'pending'
+    | 'running'
+    | 'waiting'
+    | 'success'
+    | 'error'
+    | 'cancelled'
+    | 'timeout'
+    | 'interrupted'
   createdAt: string
   description?: string
   updatedAt?: string
@@ -298,4 +308,11 @@ export interface KeyStatus {
 export interface UpdateState {
   state: 'downloading' | 'ready'
   version: string
+}
+
+// Lesson 33: where the agent runs.
+export interface TransportSettings {
+  transport: 'local' | 'hosted'
+  hostedUrl: string | null
+  hasKey: boolean // a LangSmith key is set (its value never reaches the window)
 }

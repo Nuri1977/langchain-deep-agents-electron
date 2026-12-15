@@ -1,5 +1,9 @@
 import { join } from 'node:path'
-import { FilesystemBackend, type CreateDeepAgentParams, type FilesystemPermission } from 'deepagents'
+import {
+  FilesystemBackend,
+  type CreateDeepAgentParams,
+  type FilesystemPermission
+} from 'deepagents'
 import { todoListMiddleware } from 'langchain'
 import { createModel } from '../main/agent/models'
 import { SYSTEM_PROMPT } from '../main/agent/prompts'

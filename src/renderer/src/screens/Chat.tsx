@@ -130,7 +130,9 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         <TodoPanel todos={(stream.values as { todos?: TodoItem[] })?.todos ?? []} />
         {/* Lesson 24: background jobs live in the asyncTasks channel, keyed by task ID. */}
         <JobsPanel
-          jobs={Object.values((stream.values as { asyncTasks?: Record<string, AsyncJob> })?.asyncTasks ?? {})}
+          jobs={Object.values(
+            (stream.values as { asyncTasks?: Record<string, AsyncJob> })?.asyncTasks ?? {}
+          )}
           threadId={threadId}
         />
         {/* Lesson 25: a paused run's open questions. One card per interrupt. */}
@@ -215,7 +217,7 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
         {/* Lesson 27: say it when the network is gone, or a run failed after its retries. */}
         {!online && (
           <div className="mt-3 rounded-md border border-border bg-muted px-3 py-2 text-sm">
-            You're offline. Messages will fail until the connection is back.
+            You&apos;re offline. Messages will fail until the connection is back.
           </div>
         )}
         {runError && (

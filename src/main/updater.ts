@@ -16,7 +16,9 @@ export function startUpdater(): void {
   // In development there's nothing to update, and no release metadata to read.
   if (!app.isPackaged) return
   autoUpdater.autoDownload = true
-  autoUpdater.on('update-available', (info) => send({ state: 'downloading', version: info.version }))
+  autoUpdater.on('update-available', (info) =>
+    send({ state: 'downloading', version: info.version })
+  )
   autoUpdater.on('update-downloaded', (info) => send({ state: 'ready', version: info.version }))
   autoUpdater.on('error', (err) => console.error('[updater]', err.message))
   void autoUpdater.checkForUpdates()

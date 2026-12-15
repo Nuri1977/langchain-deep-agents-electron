@@ -15,6 +15,7 @@ import {
   type KeyName,
   type KeyStatus,
   type UpdateState,
+  type TransportSettings,
   type AgentInvokeOptions,
   type AgentInvokeResult,
   type FileListing,
@@ -166,6 +167,12 @@ const forge = {
   middleware: {
     list: (): Promise<string[]> => ipcRenderer.invoke(IPC.middlewareList),
     audit: (): Promise<AuditEntry[]> => ipcRenderer.invoke(IPC.auditRead)
+  },
+  // Lesson 33: run the agent locally, or on LangSmith.
+  transport: {
+    get: (): Promise<TransportSettings> => ipcRenderer.invoke(IPC.transportGet),
+    set: (transport: 'local' | 'hosted', hostedUrl: string | null): Promise<TransportSettings> =>
+      ipcRenderer.invoke(IPC.transportSet, transport, hostedUrl)
   },
   // Lesson 31: app updates.
   updates: {

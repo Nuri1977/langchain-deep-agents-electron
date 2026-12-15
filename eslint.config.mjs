@@ -12,7 +12,9 @@ export default defineConfig(
       '**/dist',
       '**/out',
       'src/renderer/src/components/ai-elements',
-      'src/renderer/src/components/ui'
+      'src/renderer/src/components/ui',
+      'mda',
+      '.langgraph_api'
     ]
   },
   tseslint.configs.recommended,

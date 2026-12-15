@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { KeyName, KeyStatus } from '../../../shared/ipc'
+import type { KeyName, KeyStatus, TransportSettings } from '../../../shared/ipc'
 import { Button } from '../components/ui/button'
 
 const LABEL: Record<KeyName, string> = {
@@ -17,8 +17,26 @@ export function Keys(): React.JSX.Element {
   const [drafts, setDrafts] = useState<Partial<Record<KeyName, string>>>({})
   const [results, setResults] = useState<Partial<Record<KeyName, string>>>({})
   const [error, setError] = useState<string | null>(null)
+  // Lesson 33: Local or Hosted.
+  const [transport, setTransport] = useState<TransportSettings | null>(null)
+  const [url, setUrl] = useState('')
 
-  useEffect(() => void window.forge.keys.status().then(setKeys), [])
+  useEffect(() => {
+    void window.forge.keys.status().then(setKeys)
+    void window.forge.transport.get().then((t) => {
+      setTransport(t)
+      setUrl(t.hostedUrl ?? '')
+    })
+  }, [])
+
+  async function chooseTransport(next: 'local' | 'hosted'): Promise<void> {
+    try {
+      setTransport(await window.forge.transport.set(next, url))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message.replace(/^.*Error: /, '') : String(err))
+    }
+  }
 
   async function save(name: KeyName): Promise<void> {
     const value = drafts[name]?.trim()
@@ -45,12 +63,47 @@ export function Keys(): React.JSX.Element {
         Keys are encrypted by your operating system and never shown again once saved.
       </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
+      {/* Lesson 33: where the agent runs. Hosted uses the agent in mda/, deployed to LangSmith. */}
+      {transport && (
+        <section className="space-y-2 rounded-lg border border-border p-4 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="font-medium">Where the agent runs</span>
+            <div className="ml-auto flex gap-1">
+              {(['local', 'hosted'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => void chooseTransport(t)}
+                  disabled={t === 'hosted' && (!transport.hasKey || !url.trim())}
+                  className={`rounded-md px-3 py-1 capitalize ${transport.transport === t ? 'bg-muted font-medium' : 'text-muted-foreground'}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="Deployment URL from mda deploy (https://…)"
+            className="w-full rounded-md border border-border bg-background px-2 py-1"
+          />
+          <p className="text-muted-foreground">
+            {transport.hasKey
+              ? 'Hosted runs use your LangSmith key, which stays in the main process.'
+              : 'Save a LangSmith key below to use the hosted agent.'}
+          </p>
+        </section>
+      )}
       {keys.map(({ name, set }) => (
         <section key={name} className="space-y-2 rounded-lg border border-border p-4 text-sm">
           <div className="flex items-center gap-2">
             <span className="font-medium">{LABEL[name]}</span>
-            <span className={set ? 'text-success' : 'text-muted-foreground'}>{set ? 'Saved' : 'Not set'}</span>
-            {results[name] && <span className="ml-auto text-muted-foreground">{results[name]}</span>}
+            <span className={set ? 'text-success' : 'text-muted-foreground'}>
+              {set ? 'Saved' : 'Not set'}
+            </span>
+            {results[name] && (
+              <span className="ml-auto text-muted-foreground">{results[name]}</span>
+            )}
           </div>
           <div className="flex gap-2">
             <input

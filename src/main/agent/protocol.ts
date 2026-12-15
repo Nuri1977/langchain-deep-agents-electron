@@ -1,9 +1,10 @@
 import { BrowserWindow, ipcMain, Notification, type WebContents } from 'electron'
 import { Command, type StateSnapshot } from '@langchain/langgraph'
 import { IPC, type ActiveRun, type ProtocolEnvelope } from '../../shared/ipc'
-import { loadSettings } from '../settings'
+import { loadSettings, saveSettings } from '../settings'
 import { touchThread } from '../threads'
 import { agentFor } from './ipc'
+import { forgetHostedGraph, hostedGraph } from './hosted'
 
 // One running run per thread, so Stop knows what to abort.
 const running = new Map<string, AbortController>()
@@ -43,7 +44,11 @@ function firstText(input: unknown): string {
 // Lesson 25: a root lifecycle event that says the run paused for the user.
 function isPause(event: ProtocolEnvelope['event']): boolean {
   const data = event.params.data as { event?: string } | undefined
-  return event.method === 'lifecycle' && event.params.namespace.length === 0 && data?.event === 'interrupted'
+  return (
+    event.method === 'lifecycle' &&
+    event.params.namespace.length === 0 &&
+    data?.event === 'interrupted'
+  )
 }
 
 // Lesson 25: the run paused for approval. The window may be in the background, so ask for
@@ -66,12 +71,19 @@ function askForAttention(sender: WebContents): void {
   }
 }
 
+// Lesson 33: what runs the agent. The hosted agent when the user chose it and it's set up,
+// otherwise the local one. Both stream the same v3 events and keep state per thread.
+type Runner = Pick<ReturnType<typeof agentFor>, 'streamEvents' | 'getState'>
+function runner(): Runner {
+  return (hostedGraph() as unknown as Runner | null) ?? agentFor(loadSettings().model, false)
+}
+
 function startRun(sender: WebContents, threadId: string, runId: string, input: unknown): void {
   const controller = new AbortController()
   running.get(threadId)?.abort()
   running.set(threadId, controller)
 
-  const agent = agentFor(loadSettings().model, false)
+  const agent = runner()
   const config = { configurable: { thread_id: threadId }, signal: controller.signal }
   const live: ActiveRun = { runId, events: [] }
   active.set(threadId, live)
@@ -147,6 +159,27 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
 }
 
 export function registerProtocolHandlers(): void {
+  // Lesson 33: Local or Hosted, and the deployment's URL. The key itself is on the Keys screen.
+  ipcMain.handle(IPC.transportGet, () => {
+    const { transport, hostedUrl } = loadSettings()
+    return { transport, hostedUrl, hasKey: Boolean(process.env.LANGSMITH_API_KEY) }
+  })
+  ipcMain.handle(
+    IPC.transportSet,
+    (_event, transport: 'local' | 'hosted', hostedUrl: string | null) => {
+      const url = hostedUrl?.trim() || null
+      if (url && !/^https:\/\//.test(url))
+        throw new Error('The deployment URL must start with https://')
+      const saved = saveSettings({ transport, hostedUrl: url })
+      forgetHostedGraph()
+      return {
+        transport: saved.transport,
+        hostedUrl: saved.hostedUrl,
+        hasKey: Boolean(process.env.LANGSMITH_API_KEY)
+      }
+    }
+  )
+
   // Commands from the window: the same shape the Agent Server receives over HTTP.
   ipcMain.handle(IPC.protocolCommand, (event, threadId: string, runId: string, command) => {
     if (command.method === 'run.start') {
@@ -156,7 +189,10 @@ export function registerProtocolHandlers(): void {
     // Lesson 25: the user answered an interrupt. Resume the same thread with a Command,
     // keyed by the interrupt's ID, so the paused tool call continues where it stopped.
     if (command.method === 'input.respond') {
-      const { interrupt_id, response } = command.params as { interrupt_id: string; response: unknown }
+      const { interrupt_id, response } = command.params as {
+        interrupt_id: string
+        response: unknown
+      }
       startRun(event.sender, threadId, runId, new Command({ resume: { [interrupt_id]: response } }))
       return { type: 'success', id: command.id, result: {} }
     }
@@ -170,7 +206,7 @@ export function registerProtocolHandlers(): void {
 
   // Hydration: the latest checkpoint for a thread.
   ipcMain.handle(IPC.protocolState, async (_event, threadId: string) => {
-    const agent = agentFor(loadSettings().model, false)
+    const agent = runner()
     const state: StateSnapshot = await agent.getState({ configurable: { thread_id: threadId } })
     if (!state.config.configurable?.checkpoint_id) return null
     // While a run is going, report it as active, so the window rejoins it.

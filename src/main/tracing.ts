@@ -20,5 +20,7 @@ export function applyTracing(): void {
 
 export function registerTracingHandlers(): void {
   ipcMain.handle(IPC.tracingGet, () => apply(loadSettings().tracing))
-  ipcMain.handle(IPC.tracingSet, (_event, enabled: boolean) => apply(saveSettings({ tracing: enabled }).tracing))
+  ipcMain.handle(IPC.tracingSet, (_event, enabled: boolean) =>
+    apply(saveSettings({ tracing: enabled }).tracing)
+  )
 }

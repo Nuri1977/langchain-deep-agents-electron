@@ -52,7 +52,10 @@ export function createAuditMiddleware(): ReturnType<typeof createMiddleware> {
 export async function readAudit(limit = 50): Promise<AuditEntry[]> {
   try {
     const lines = (await readFile(auditFile(), 'utf8')).trim().split('\n').filter(Boolean)
-    return lines.slice(-limit).reverse().map((line) => JSON.parse(line) as AuditEntry)
+    return lines
+      .slice(-limit)
+      .reverse()
+      .map((line) => JSON.parse(line) as AuditEntry)
   } catch {
     return []
   }

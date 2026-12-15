@@ -61,7 +61,10 @@ export function ThreadSidebar({ selected, onSelect }: ThreadSidebarProps): React
               title="Double-click to rename"
             >
               {paused.has(thread.id) && (
-                <span className="mr-1.5 inline-block size-2 rounded-full bg-primary" title="Waiting for your approval" />
+                <span
+                  className="mr-1.5 inline-block size-2 rounded-full bg-primary"
+                  title="Waiting for your approval"
+                />
               )}
               {thread.title}
             </button>

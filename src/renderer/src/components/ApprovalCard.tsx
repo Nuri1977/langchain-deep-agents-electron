@@ -45,7 +45,12 @@ export function ApprovalCard({
   const [error, setError] = useState<string | null>(null)
 
   function allowed(name: string): ReviewConfig['allowedDecisions'] {
-    return request.reviewConfigs.find((c) => c.actionName === name)?.allowedDecisions ?? ['approve', 'reject']
+    return (
+      request.reviewConfigs.find((c) => c.actionName === name)?.allowedDecisions ?? [
+        'approve',
+        'reject'
+      ]
+    )
   }
 
   function update(i: number, patch: Partial<Draft>): void {

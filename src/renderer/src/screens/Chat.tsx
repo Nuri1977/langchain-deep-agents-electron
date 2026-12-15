@@ -14,6 +14,7 @@ import { ContextMeter } from '../components/ContextMeter'
 import { TodoPanel } from '../components/TodoPanel'
 import { SubagentCard } from '../components/SubagentCard'
 import { JobsPanel } from '../components/JobsPanel'
+import { ApprovalCard, type HitlRequest } from '../components/ApprovalCard'
 import type { AsyncJob, TodoItem } from '../../../shared/ipc'
 import { IpcAgentAdapter } from '../lib/ipc-agent-adapter'
 import type { Attachment } from '../../../shared/ipc'
@@ -125,6 +126,14 @@ export function Chat({ threadId, onThreadId }: ChatProps): React.JSX.Element {
           jobs={Object.values((stream.values as { asyncTasks?: Record<string, AsyncJob> })?.asyncTasks ?? {})}
           threadId={threadId}
         />
+        {/* Lesson 25: a paused run's open questions. One card per interrupt. */}
+        {stream.interrupts.map((interrupt) => (
+          <ApprovalCard
+            key={interrupt.id}
+            request={interrupt.value as HitlRequest}
+            onSubmit={(response) => void stream.respond(response, { interruptId: interrupt.id! })}
+          />
+        ))}
         <Conversation>
           <ConversationContent>
             {stream.messages.length === 0 && (

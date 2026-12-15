@@ -123,6 +123,13 @@ export function createAgent(choice: ModelChoice, brief: boolean) {
     skills: SKILL_SOURCES,
     // Lesson 16: loaded into the system prompt; the agent updates it with edit_file.
     memory: ['/memories/AGENTS.md'],
+    // Lesson 25: tools that change things wait for the user. Reads never do.
+    interruptOn: {
+      write_file: { allowedDecisions: ['approve', 'edit', 'reject'] },
+      edit_file: { allowedDecisions: ['approve', 'edit', 'reject'] },
+      execute: { allowedDecisions: ['approve', 'reject'] },
+      eval: { allowedDecisions: ['approve', 'reject'] }
+    },
     stateSchema: ForgeState,
     checkpointer,
     // When we want a brief, the agent must finish by returning a ResearchBrief.

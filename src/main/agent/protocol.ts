@@ -1,5 +1,5 @@
-import { ipcMain, type WebContents } from 'electron'
-import type { StateSnapshot } from '@langchain/langgraph'
+import { BrowserWindow, ipcMain, Notification, type WebContents } from 'electron'
+import { Command, type StateSnapshot } from '@langchain/langgraph'
 import { IPC, type ActiveRun, type ProtocolEnvelope } from '../../shared/ipc'
 import { loadSettings } from '../settings'
 import { touchThread } from '../threads'
@@ -40,6 +40,32 @@ function firstText(input: unknown): string {
   return text?.text ?? ''
 }
 
+// Lesson 25: a root lifecycle event that says the run paused for the user.
+function isPause(event: ProtocolEnvelope['event']): boolean {
+  const data = event.params.data as { event?: string } | undefined
+  return event.method === 'lifecycle' && event.params.namespace.length === 0 && data?.event === 'interrupted'
+}
+
+// Lesson 25: the run paused for approval. The window may be in the background, so ask for
+// attention: the taskbar icon flashes, and a notification says what's waiting.
+function askForAttention(sender: WebContents): void {
+  const win = BrowserWindow.fromWebContents(sender)
+  if (!win || win.isFocused()) return
+  win.flashFrame(true)
+  win.once('focus', () => win.flashFrame(false))
+  if (Notification.isSupported()) {
+    const note = new Notification({
+      title: 'Forge Agent needs your approval',
+      body: 'A tool call is waiting for you to approve, edit or reject it.'
+    })
+    note.on('click', () => {
+      win.show()
+      win.focus()
+    })
+    note.show()
+  }
+}
+
 function startRun(sender: WebContents, threadId: string, runId: string, input: unknown): void {
   const controller = new AbortController()
   running.get(threadId)?.abort()
@@ -56,11 +82,38 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
     try {
       // v3 event streaming speaks the same protocol as the Agent Server.
       const run = await agent.streamEvents(input as never, { version: 'v3', ...config })
+      const emit = (event: ProtocolEnvelope['event']): void => {
+        live.events.push(event)
+        sender.send(IPC.protocolEvent, { threadId, runId, event } satisfies ProtocolEnvelope)
+      }
+      let paused: ProtocolEnvelope['event'] | null = null
       for await (const event of run) {
         if (sender.isDestroyed()) break
-        const envelope: ProtocolEnvelope = { threadId, runId, event: toWire(event) as never }
-        live.events.push(envelope.event)
-        sender.send(IPC.protocolEvent, envelope)
+        const wire = toWire(event) as ProtocolEnvelope['event']
+        // Lesson 25: hold the pause until we've said what it's waiting for.
+        if (isPause(wire)) paused = wire
+        else emit(wire)
+      }
+      // Lesson 25: a local run reports that it paused, but not the questions. The Agent
+      // Server sends one input.requested event per interrupt; we build the same events
+      // from the checkpoint, so useStream fills stream.interrupts exactly as it would there.
+      if (paused && !sender.isDestroyed()) {
+        const state: StateSnapshot = await agent.getState(config)
+        for (const task of state.tasks) {
+          for (const interrupt of task.interrupts ?? []) {
+            emit({
+              type: 'event',
+              method: 'input.requested',
+              params: {
+                namespace: [],
+                timestamp: Date.now(),
+                data: toWire({ interrupt_id: interrupt.id, payload: interrupt.value })
+              }
+            })
+          }
+        }
+        emit(paused)
+        askForAttention(sender)
       }
     } catch (err) {
       failed = !controller.signal.aborted
@@ -95,6 +148,13 @@ export function registerProtocolHandlers(): void {
       startRun(event.sender, threadId, runId, command.params.input)
       return { type: 'success', id: command.id, result: { run_id: runId } }
     }
+    // Lesson 25: the user answered an interrupt. Resume the same thread with a Command,
+    // keyed by the interrupt's ID, so the paused tool call continues where it stopped.
+    if (command.method === 'input.respond') {
+      const { interrupt_id, response } = command.params as { interrupt_id: string; response: unknown }
+      startRun(event.sender, threadId, runId, new Command({ resume: { [interrupt_id]: response } }))
+      return { type: 'success', id: command.id, result: {} }
+    }
     return {
       type: 'error',
       id: command.id,
@@ -113,6 +173,12 @@ export function registerProtocolHandlers(): void {
     return toWire({
       values: state.values,
       next,
+      // Lesson 25: open interrupts, so a reloaded window still shows the approval card.
+      tasks: state.tasks.map((task) => ({
+        id: task.id,
+        name: task.name,
+        interrupts: (task.interrupts ?? []).map((i) => ({ id: i.id, value: i.value }))
+      })),
       checkpoint: { checkpoint_id: state.config.configurable.checkpoint_id }
     })
   })

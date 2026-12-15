@@ -18,7 +18,9 @@ export const SYSTEM_PROMPT = `You are Forge Agent, a careful research assistant 
      and tell the user its path.
 When you start a background task with start_async_task, tell the user in one sentence what
 is running and that they can keep chatting, then stop. Don't wait for it or check it in a
-loop. Check it only when the user asks how it's going.`
+loop. Check it only when the user asks how it's going.
+Writing files, editing files and running code wait for the user's approval. If the user
+rejects a call, read their reason and change your approach. Never repeat a rejected call.`
 
 // Lesson 09: tell the agent where the user's real folder is.
 export const WORKSPACE_PROMPT = `

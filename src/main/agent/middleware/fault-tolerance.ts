@@ -32,6 +32,16 @@ function fallbackFor(choice: ModelChoice): ModelChoice | null {
   return process.env.GOOGLE_API_KEY ? { provider: 'google', model: 'gemini-3.5-flash' } : null
 }
 
+// Subagents and the background researcher don't inherit the main agent's middleware,
+// and their models no longer retry on their own. So each one gets this.
+export function retryModelCalls(): AgentMiddleware {
+  return modelRetryMiddleware({
+    maxRetries: 4,
+    initialDelayMs: 2000,
+    retryOn: isRetryable
+  }) as AgentMiddleware
+}
+
 // The first middleware wraps the ones after it. So the fallback sits outside the retry:
 // the chosen model gets its retries first, and only then does the other provider step in.
 export function createFaultTolerance(choice: ModelChoice): AgentMiddleware[] {
@@ -43,11 +53,7 @@ export function createFaultTolerance(choice: ModelChoice): AgentMiddleware[] {
     // A refusal arrives as a normal response. This turns it into an error,
     // so the fallback above gets a chance to answer instead.
     modelRefusalMiddleware(),
-    modelRetryMiddleware({
-      maxRetries: 4,
-      initialDelayMs: 2000,
-      retryOn: isRetryable
-    }),
+    retryModelCalls(),
     // Pages and the search index can fail for a moment; two more tries, then report it.
     toolRetryMiddleware({ tools: ['browser_navigate', 'search_documents'], maxRetries: 2 })
   ] as AgentMiddleware[]

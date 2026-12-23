@@ -2,6 +2,7 @@ import { createDeepAgent } from 'deepagents'
 import { tool } from 'langchain'
 import { z } from 'zod'
 import { createModel } from '../src/main/agent/models'
+import { retryModelCalls } from '../src/main/agent/middleware/fault-tolerance'
 
 // Lesson 24: the background researcher. It runs on a local Agent Server, not inside the
 // app, so it can't use Electron: no browser panel. It reads pages with a plain fetch.
@@ -35,5 +36,7 @@ export const graph = createDeepAgent({
 2. Read at most five pages with fetch_page. Never guess what a page says.
 3. Finish with a report of at most 300 words: findings as bullet points, each ending with
    a source number, then a numbered list of the URLs you used.`,
-  tools: [fetchPage]
+  tools: [fetchPage],
+  // Lesson 27: its own retries for a busy model.
+  middleware: [retryModelCalls()]
 })

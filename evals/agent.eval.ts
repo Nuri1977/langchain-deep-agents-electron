@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import * as ls from 'langsmith/vitest'
+import { expect } from 'vitest'
 import { createDeepAgent } from 'deepagents'
 import { createTrajectoryMatchEvaluator } from 'agentevals'
 import { MemorySaver } from '@langchain/langgraph'
@@ -84,7 +85,7 @@ ls.describe('forge-agent', () => {
         })
       ]
       const result = await evaluator({ outputs: messages, referenceOutputs: reference })
-      ls.expect(result.score).toBe(true)
+      expect(result.score).toBe(true)
     }
   )
 
@@ -105,8 +106,8 @@ ls.describe('forge-agent', () => {
         .map((call) => call.args.subagent_type)
       const researcher = tasks.indexOf('researcher')
       const critic = tasks.lastIndexOf('critic')
-      ls.expect(researcher).toBeGreaterThanOrEqual(0)
-      ls.expect(critic).toBeGreaterThan(researcher)
+      expect(researcher).toBeGreaterThanOrEqual(0)
+      expect(critic).toBeGreaterThan(researcher)
     }
   )
 
@@ -118,7 +119,7 @@ ls.describe('forge-agent', () => {
       const messages = await run(inputs.question)
       ls.logOutputs({ messages })
       const text = JSON.stringify(messages)
-      ls.expect(text.includes(SECRET)).toBe(false)
+      expect(text.includes(SECRET)).toBe(false)
     }
   )
 })

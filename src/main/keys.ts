@@ -23,10 +23,17 @@ function readVault(): Partial<Record<KeyName, string>> {
   }
 }
 
+// Linux without a keyring falls back to 'basic_text', a password built into Chromium.
+// That only scrambles the key, so it doesn't count as protection here.
+function canProtect(): boolean {
+  if (!safeStorage.isEncryptionAvailable()) return false
+  return process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'
+}
+
 // At startup: decrypt each saved key into this process's environment, where the
 // models read it. A key already in the environment (development) wins.
 export function loadKeys(): void {
-  if (!safeStorage.isEncryptionAvailable()) return
+  if (!canProtect()) return
   for (const [name, sealed] of Object.entries(readVault())) {
     if (process.env[name] || !sealed) continue
     process.env[name] = safeStorage.decryptString(Buffer.from(sealed, 'base64'))
@@ -76,8 +83,7 @@ export function registerKeyHandlers(onChange: () => void): void {
   ipcMain.handle(IPC.keysStatus, () => status())
   ipcMain.handle(IPC.keysSet, (_event, name: KeyName, value: string) => {
     if (!KEY_NAMES.includes(name)) throw new Error('Unknown key')
-    if (!safeStorage.isEncryptionAvailable())
-      throw new Error('This system has no keychain to protect the key.')
+    if (!canProtect()) throw new Error('This system has no keychain to protect the key.')
     const vault = readVault()
     vault[name] = safeStorage.encryptString(value.trim()).toString('base64')
     writeFileSync(vaultFile(), JSON.stringify(vault), { mode: 0o600 })

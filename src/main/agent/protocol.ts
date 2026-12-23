@@ -4,7 +4,8 @@ import { IPC, type ActiveRun, type ProtocolEnvelope } from '../../shared/ipc'
 import { loadSettings, saveSettings } from '../settings'
 import { touchThread } from '../threads'
 import { agentFor } from './ipc'
-import { forgetHostedGraph, hostedGraph } from './hosted'
+import { forgetHostedGraph, hostedGraph, HostedResume, resumeHosted } from './hosted'
+import type { RemoteGraph } from '@langchain/langgraph/remote'
 
 // One running run per thread, so Stop knows what to abort.
 const running = new Map<string, AbortController>()
@@ -95,7 +96,10 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
     let message = ''
     try {
       // v3 event streaming speaks the same protocol as the Agent Server.
-      const run = await agent.streamEvents(input as never, { version: 'v3', ...config })
+      const run =
+        input instanceof HostedResume
+          ? resumeHosted(agent as unknown as RemoteGraph, threadId, input, controller.signal)
+          : await agent.streamEvents(input as never, { version: 'v3', ...config })
       const emit = (event: ProtocolEnvelope['event']): void => {
         live.events.push(event)
         sender.send(IPC.protocolEvent, { threadId, runId, event } satisfies ProtocolEnvelope)
@@ -106,7 +110,8 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
         const wire = toWire(event) as ProtocolEnvelope['event']
         // Lesson 25: hold the end of the run until we know whether it is really a pause.
         if (isEnd(wire)) end = wire
-        else emit(wire)
+        // A hosted run sends its own input.requested. We build those below, for both.
+        else if ((wire.method as string) !== 'input.requested') emit(wire)
       }
       // Lesson 25: the questions live in the checkpoint. The Agent Server sends one
       // input.requested event per interrupt; we build the same events from the checkpoint,
@@ -114,14 +119,21 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
       if (end && !sender.isDestroyed()) {
         const state: StateSnapshot = await agent.getState(config)
         const interrupts = state.tasks.flatMap((task) => task.interrupts ?? [])
-        for (const interrupt of interrupts) {
+        for (const interrupt of interrupts as {
+          id?: string
+          interrupt_id?: string
+          value?: unknown
+        }[]) {
           emit({
             type: 'event',
             method: 'input.requested',
             params: {
               namespace: [],
               timestamp: Date.now(),
-              data: toWire({ interrupt_id: interrupt.id, payload: interrupt.value })
+              data: toWire({
+                interrupt_id: interrupt.id ?? interrupt.interrupt_id,
+                payload: interrupt.value
+              })
             }
           })
         }
@@ -129,7 +141,10 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
         else {
           emit({
             ...end,
-            params: { ...end.params, data: { ...(end.params.data as object), event: 'interrupted' } }
+            params: {
+              ...end.params,
+              data: { ...(end.params.data as object), event: 'interrupted' }
+            }
           } as ProtocolEnvelope['event'])
           askForAttention(sender)
         }
@@ -199,7 +214,10 @@ export function registerProtocolHandlers(): void {
         interrupt_id: string
         response: unknown
       }
-      startRun(event.sender, threadId, runId, new Command({ resume: { [interrupt_id]: response } }))
+      const resume = hostedGraph()
+        ? new HostedResume(interrupt_id, response)
+        : new Command({ resume: { [interrupt_id]: response } })
+      startRun(event.sender, threadId, runId, resume)
       return { type: 'success', id: command.id, result: {} }
     }
     return {
@@ -224,7 +242,11 @@ export function registerProtocolHandlers(): void {
       tasks: state.tasks.map((task) => ({
         id: task.id,
         name: task.name,
-        interrupts: (task.interrupts ?? []).map((i) => ({ id: i.id, value: i.value }))
+        // A hosted agent's state calls the ID interrupt_id; the local one calls it id.
+        interrupts: (task.interrupts ?? []).map((i: { id?: string; interrupt_id?: string }) => ({
+          id: i.id ?? i.interrupt_id,
+          value: (i as { value?: unknown }).value
+        }))
       })),
       checkpoint: { checkpoint_id: state.config.configurable.checkpoint_id }
     })

@@ -76,16 +76,16 @@ export default function App(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col">
       <UpdateBanner />
-      <header className="flex h-14 items-center justify-between border-b border-border bg-card px-5">
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-y-2 border-b border-border bg-card px-4 py-2">
         <div className="flex items-center gap-3">
           <div className="size-3 rounded-full bg-primary" />
           <h1 className="text-lg font-semibold">Forge Agent</h1>
-          <nav className="ml-4 flex gap-1">
+          <nav className="ml-2 flex flex-wrap">
             {SCREENS.map((name) => (
               <button
                 key={name}
                 onClick={() => setScreen(name)}
-                className={`rounded-md px-3 py-1.5 text-sm ${screen === name ? 'bg-muted font-medium' : 'text-muted-foreground'}`}
+                className={`rounded-md px-2 py-1.5 text-sm ${screen === name ? 'bg-muted font-medium' : 'text-muted-foreground'}`}
               >
                 {name}
               </button>

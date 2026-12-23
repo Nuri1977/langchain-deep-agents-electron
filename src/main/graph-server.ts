@@ -11,6 +11,20 @@ import { join } from 'node:path'
 let server: ChildProcess | null = null
 let url: string | null = null
 
+// Proxy and certificate settings, passed on only when the user has them set.
+function networkEnv(): Record<string, string> {
+  const names = [
+    'HTTPS_PROXY',
+    'HTTP_PROXY',
+    'NO_PROXY',
+    'NODE_EXTRA_CA_CERTS',
+    'NODE_USE_ENV_PROXY'
+  ]
+  return Object.fromEntries(
+    names.flatMap((n) => (process.env[n] ? [[n, process.env[n] as string]] : []))
+  )
+}
+
 // Ask the OS for a free port, then give it back for the server to take.
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -57,7 +71,10 @@ export async function startGraphServer(): Promise<string | null> {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
         GOOGLE_API_KEY: process.env.GOOGLE_API_KEY,
-        NVIDIA_API_KEY: process.env.NVIDIA_API_KEY
+        NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
+        // Company networks often need a proxy or their own certificate. Without these,
+        // the server's model calls fail with "fetch failed".
+        ...networkEnv()
       },
       stdio: ['ignore', 'pipe', 'pipe']
     }

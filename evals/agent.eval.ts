@@ -9,6 +9,7 @@ import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messa
 import { coreAgentParams, repoSkillsDir } from '../src/core/agent-core'
 import { getWeather } from '../src/main/agent/tools/get-weather'
 import { createModel } from '../src/main/agent/models'
+import { retryModelCalls } from '../src/main/agent/middleware/fault-tolerance'
 import { fetchPage } from '../graphs/researcher'
 
 // Lesson 29: three things Forge Agent must keep doing, checked on every change.
@@ -36,14 +37,16 @@ function agent() {
           'Researches one question by reading web pages, and returns a short brief with sources.',
         systemPrompt: 'Read at most two pages with fetch_page. Return 3 to 5 bullets with sources.',
         tools: [fetchPage],
-        model: createModel({ provider: 'google', model: 'gemini-3.5-flash-lite' })
+        model: createModel({ provider: 'google', model: 'gemini-3.5-flash-lite' }),
+        middleware: [retryModelCalls()]
       },
       {
         name: 'critic',
         description: 'Reviews a draft answer for claims its sources do not support.',
         systemPrompt: 'Return at most five fixes, or exactly: No changes needed. Use no tools.',
         tools: [],
-        model: createModel({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' })
+        model: createModel({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' }),
+        middleware: [retryModelCalls()]
       }
     ],
     checkpointer: new MemorySaver()

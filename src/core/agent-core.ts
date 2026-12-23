@@ -5,6 +5,7 @@ import {
   type FilesystemPermission
 } from 'deepagents'
 import { todoListMiddleware } from 'langchain'
+import { retryModelCalls } from '../main/agent/middleware/fault-tolerance'
 import { createModel } from '../main/agent/models'
 import { SYSTEM_PROMPT } from '../main/agent/prompts'
 import type { ModelChoice } from '../shared/ipc'
@@ -39,7 +40,8 @@ export function coreAgentParams({ model, workspaceRoot, skillsDir }: CoreOptions
     // Real files: an editor expects the agent to change the project it has open.
     backend: new FilesystemBackend({ rootDir: workspaceRoot, virtualMode: true }),
     skills: [skillsDir],
-    middleware: [todoListMiddleware()],
+    // The models don't retry on their own (Lesson 27), so the core adds it here.
+    middleware: [todoListMiddleware(), retryModelCalls('error')],
     // The same rule as the app: anything that changes files waits for a yes.
     // Secrets stay secret: the agent can neither read nor write them.
     permissions: [PROTECT_SECRETS],

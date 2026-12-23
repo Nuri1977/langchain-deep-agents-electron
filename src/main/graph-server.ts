@@ -55,6 +55,9 @@ async function waitUntilHealthy(base: string, timeoutMs = 60_000): Promise<boole
 // Starts the server once. Returns its URL, or null when it couldn't start: the app
 // then simply has no background researcher, and everything else still works.
 export async function startGraphServer(): Promise<string | null> {
+  // Lesson 31: an installed app has no source graphs or LangGraph CLI to run, so it
+  // has no background researcher. Everything else works the same.
+  if (app.isPackaged) return null
   if (url) return url
   const port = await freePort()
   const root = app.getAppPath()

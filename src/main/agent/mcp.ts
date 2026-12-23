@@ -6,7 +6,8 @@ import type { McpServerStatus } from '../../shared/ipc'
 import { loadSettings } from '../settings'
 
 // The MCP servers Forge Agent knows: one remote over HTTP, one local over stdio.
-const SERVERS: Record<string, { label: string; connection: () => Connection }> = {
+type Server = { label: string; devOnly?: boolean; connection: () => Connection }
+const SERVERS: Record<string, Server> = {
   docs: {
     label: 'LangChain Docs (HTTP)',
     connection: () => ({ url: 'https://docs.langchain.com/mcp' })
@@ -14,6 +15,9 @@ const SERVERS: Record<string, { label: string; connection: () => Connection }> =
   local: {
     label: 'Forge local tools (stdio)',
     // Electron's own binary runs the server as plain Node, as a child process.
+    // Lesson 31: the installed app has that switched off (the runAsNode fuse), so
+    // starting it there would open a second copy of the app instead.
+    devOnly: true,
     connection: () => ({
       transport: 'stdio',
       command: process.execPath,
@@ -33,7 +37,9 @@ export const mcpStatus = (): McpServerStatus[] => status
 // (Re)connect to every enabled server and collect their tools.
 export async function connectMcp(): Promise<void> {
   await closeMcp()
-  const enabled = loadSettings().mcpEnabled
+  // A development-only server is never started by an installed app.
+  const usable = (server: Server): boolean => !(app.isPackaged && server.devOnly)
+  const enabled = loadSettings().mcpEnabled.filter((name) => SERVERS[name] && usable(SERVERS[name]))
   const failed = new Set<string>()
   const servers = Object.fromEntries(
     Object.entries(SERVERS)
@@ -49,7 +55,7 @@ export async function connectMcp(): Promise<void> {
   tools = Object.values(toolsets).flat()
   status = Object.entries(SERVERS).map(([name, server]) => ({
     name,
-    label: server.label,
+    label: usable(server) ? server.label : `${server.label}, development only`,
     enabled: enabled.includes(name),
     state: !enabled.includes(name) ? 'off' : failed.has(name) ? 'error' : 'connected',
     tools: (toolsets[name] ?? []).map((t) => t.name)

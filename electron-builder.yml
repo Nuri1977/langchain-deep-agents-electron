@@ -55,6 +55,8 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+# Lesson 31: fix up a dependency before packing (see the script).
+beforePack: ./build/unnest-vendored.cjs
 # Lesson 31: releases on GitHub. `pnpm release` builds, then uploads the installers and
 # the update metadata to a draft release; publishing the draft makes it live for updates.
 # Needs GH_TOKEN in the environment, never in this file.

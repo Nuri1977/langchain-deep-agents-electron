@@ -34,11 +34,15 @@ function fallbackFor(choice: ModelChoice): ModelChoice | null {
 
 // Subagents and the background researcher don't inherit the main agent's middleware,
 // and their models no longer retry on their own. So each one gets this.
-export function retryModelCalls(): AgentMiddleware {
+//
+// When the retries run out, "continue" hands back the error as a reply, which suits a
+// helper. The main agent uses "error", so the fallback outside it can take over.
+export function retryModelCalls(onFailure: 'continue' | 'error' = 'continue'): AgentMiddleware {
   return modelRetryMiddleware({
     maxRetries: 4,
     initialDelayMs: 2000,
-    retryOn: isRetryable
+    retryOn: isRetryable,
+    onFailure
   }) as AgentMiddleware
 }
 
@@ -53,7 +57,7 @@ export function createFaultTolerance(choice: ModelChoice): AgentMiddleware[] {
     // A refusal arrives as a normal response. This turns it into an error,
     // so the fallback above gets a chance to answer instead.
     modelRefusalMiddleware(),
-    retryModelCalls(),
+    retryModelCalls('error'),
     // Pages and the search index can fail for a moment; two more tries, then report it.
     toolRetryMiddleware({ tools: ['browser_navigate', 'search_documents'], maxRetries: 2 })
   ] as AgentMiddleware[]

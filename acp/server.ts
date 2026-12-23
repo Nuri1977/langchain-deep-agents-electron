@@ -32,6 +32,9 @@ void startServer({
       model: { provider: 'google', model: 'gemini-3.5-flash' },
       workspaceRoot,
       skillsDir: repoSkillsDir(repoRoot)
-    })
+    }),
+    // The ACP server asks the editor for permission before each tool call. A second pause
+    // from interruptOn has no answer here: the turn just ends and nothing is written.
+    interruptOn: undefined
   }
 })

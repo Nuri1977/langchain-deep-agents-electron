@@ -50,6 +50,8 @@ Return only the final result from your code, not every intermediate value.
 
 For a job over many files (more than three), dispatch subagents from code instead of calling
 the task tool again and again:
+  const found = await tools.glob({ pattern: '**/*.md', path: '/workspace/' })
+  const paths = found.split('\\n').filter(Boolean) // glob returns text, not an array
   const results = await Promise.all(paths.map((p) =>
     task({ description: 'Summarise ' + p, subagentType: 'summarizer', responseSchema: SCHEMA })))
 Send at most ten at a time, then combine, sort and filter the results in code.

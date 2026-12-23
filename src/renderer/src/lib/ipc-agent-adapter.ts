@@ -35,7 +35,9 @@ class Queue<T> {
 
 // Does this event belong to a subscription? Channel first, then namespace.
 function matches(event: Event, filter: Filter): boolean {
-  if (!filter.channels.includes(event.method)) return false
+  // Lesson 25: approval requests are sent as "input.requested" on the "input" channel.
+  const channel = event.method === 'input.requested' ? 'input' : event.method
+  if (!filter.channels.includes(channel)) return false
   if (!filter.namespaces?.length) return true
   const ns = event.params.namespace
   return filter.namespaces.some(

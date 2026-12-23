@@ -41,13 +41,14 @@ function firstText(input: unknown): string {
   return text?.text ?? ''
 }
 
-// Lesson 25: a root lifecycle event that says the run paused for the user.
-function isPause(event: ProtocolEnvelope['event']): boolean {
+// Lesson 25: the root lifecycle event that ends a run. A local run reports "completed"
+// even when it stopped at an interrupt, so we hold this event and check the checkpoint.
+function isEnd(event: ProtocolEnvelope['event']): boolean {
   const data = event.params.data as { event?: string } | undefined
   return (
     event.method === 'lifecycle' &&
     event.params.namespace.length === 0 &&
-    data?.event === 'interrupted'
+    (data?.event === 'completed' || data?.event === 'interrupted')
   )
 }
 
@@ -99,34 +100,39 @@ function startRun(sender: WebContents, threadId: string, runId: string, input: u
         live.events.push(event)
         sender.send(IPC.protocolEvent, { threadId, runId, event } satisfies ProtocolEnvelope)
       }
-      let paused: ProtocolEnvelope['event'] | null = null
+      let end: ProtocolEnvelope['event'] | null = null
       for await (const event of run) {
         if (sender.isDestroyed()) break
         const wire = toWire(event) as ProtocolEnvelope['event']
-        // Lesson 25: hold the pause until we've said what it's waiting for.
-        if (isPause(wire)) paused = wire
+        // Lesson 25: hold the end of the run until we know whether it is really a pause.
+        if (isEnd(wire)) end = wire
         else emit(wire)
       }
-      // Lesson 25: a local run reports that it paused, but not the questions. The Agent
-      // Server sends one input.requested event per interrupt; we build the same events
-      // from the checkpoint, so useStream fills stream.interrupts exactly as it would there.
-      if (paused && !sender.isDestroyed()) {
+      // Lesson 25: the questions live in the checkpoint. The Agent Server sends one
+      // input.requested event per interrupt; we build the same events from the checkpoint,
+      // then report "interrupted", so useStream fills stream.interrupts as it would there.
+      if (end && !sender.isDestroyed()) {
         const state: StateSnapshot = await agent.getState(config)
-        for (const task of state.tasks) {
-          for (const interrupt of task.interrupts ?? []) {
-            emit({
-              type: 'event',
-              method: 'input.requested',
-              params: {
-                namespace: [],
-                timestamp: Date.now(),
-                data: toWire({ interrupt_id: interrupt.id, payload: interrupt.value })
-              }
-            })
-          }
+        const interrupts = state.tasks.flatMap((task) => task.interrupts ?? [])
+        for (const interrupt of interrupts) {
+          emit({
+            type: 'event',
+            method: 'input.requested',
+            params: {
+              namespace: [],
+              timestamp: Date.now(),
+              data: toWire({ interrupt_id: interrupt.id, payload: interrupt.value })
+            }
+          })
         }
-        emit(paused)
-        askForAttention(sender)
+        if (interrupts.length === 0) emit(end)
+        else {
+          emit({
+            ...end,
+            params: { ...end.params, data: { ...(end.params.data as object), event: 'interrupted' } }
+          } as ProtocolEnvelope['event'])
+          askForAttention(sender)
+        }
       }
     } catch (err) {
       failed = !controller.signal.aborted

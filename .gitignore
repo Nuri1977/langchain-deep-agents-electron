@@ -10,3 +10,6 @@ out
 
 # LangGraph API
 .langgraph_api
+
+# mda dev output (can hold a copy of your environment)
+mda/.mda/
